@@ -2416,7 +2416,7 @@ describe("ClaimOverview tab content states", () => {
 async function validateSuccessfully(responseData: Record<string, unknown> = {}) {
   const before = h.updatePrices.mock.calls.length;
   clickAction("onValidate");
-  await waitFor(() => expect(h.updatePrices.mock.calls.length).toBe(before + 1));
+  await waitFor(() => expect(h.updatePrices.mock.calls).toHaveLength(before + 1));
   await act(async () => {
     await h.updatePricesOptions.onSuccess(responseData);
   });

@@ -121,7 +121,7 @@ export const mapDropdownOptions = (
       .map((item) => {
         const option = {
           value: item.roleId || "",
-          name: t(item.name.toLowerCase().split(" ").join("")) || "",
+          name: t(item.name.toLowerCase().replaceAll(" ", "")) || "",
           key: item.id,
         };
         return option;

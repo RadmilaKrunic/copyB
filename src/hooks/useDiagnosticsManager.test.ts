@@ -377,69 +377,62 @@ describe("computeIsChargeable", () => {
 // ── hasWarrantyOrProServiceItems ───────────────────────────────────────────
 
 describe("hasWarrantyOrProServiceItems", () => {
-  it("returns true when a diagnostic type is WARRANTY", () => {
+  it.each<{ label: string; type: string; expected: boolean }>([
+    { label: "returns true when a diagnostic type is WARRANTY", type: "WARRANTY", expected: true },
+    {
+      label: "returns true when a diagnostic type is SERVICE_OFFERING",
+      type: "SERVICE_OFFERING",
+      expected: true,
+    },
+    {
+      label: "returns false when diagnostic types do not match",
+      type: "CHARGEABLE",
+      expected: false,
+    },
+  ])("$label", ({ type, expected }) => {
     const fields = [makeField("type1", "diagnosticType")];
-    const values = { type1: "WARRANTY" };
+    const values = { type1: type };
 
-    expect(hasWarrantyOrProServiceItems(fields, values)).toBe(true);
-  });
-
-  it("returns true when a diagnostic type is SERVICE_OFFERING", () => {
-    const fields = [makeField("type1", "diagnosticType")];
-    const values = { type1: "SERVICE_OFFERING" };
-
-    expect(hasWarrantyOrProServiceItems(fields, values)).toBe(true);
-  });
-
-  it("returns false when diagnostic types do not match", () => {
-    const fields = [makeField("type1", "diagnosticType")];
-    const values = { type1: "CHARGEABLE" };
-
-    expect(hasWarrantyOrProServiceItems(fields, values)).toBe(false);
+    expect(hasWarrantyOrProServiceItems(fields, values)).toBe(expected);
   });
 });
 
 // ── getPendingInfo ─────────────────────────────────────────────────
 
 describe("getPendingInfo", () => {
-  it("returns no pending when all chargeable rows are APPROVED", () => {
+  it.each<{ label: string; type: string; status: string; expected: boolean }>([
+    {
+      label: "returns no pending when all chargeable rows are APPROVED",
+      type: "CHARGEABLE",
+      status: "APPROVED",
+      expected: false,
+    },
+    {
+      label: "returns pending when a CHARGEABLE row is not APPROVED",
+      type: "CHARGEABLE",
+      status: "PENDING",
+      expected: true,
+    },
+    {
+      label: "returns pending for SPECIAL_CONTRACT row not APPROVED",
+      type: "SPECIAL_CONTRACT",
+      status: "PENDING",
+      expected: true,
+    },
+    {
+      label: "returns false when WARRANTY row is not APPROVED (not chargeable)",
+      type: "WARRANTY",
+      status: "PENDING",
+      expected: false,
+    },
+  ])("$label", ({ type, status, expected }) => {
     const fields = [
       makeField("type1", "diagnosticType"),
       makeField("status1", "diagnosticMaterialStatus"),
     ];
-    const values = { type1: "CHARGEABLE", status1: "APPROVED" };
+    const values = { type1: type, status1: status };
     const { hasChargeablePending } = getPendingInfo(fields, values);
-    expect(hasChargeablePending).toBe(false);
-  });
-
-  it("returns pending when a CHARGEABLE row is not APPROVED", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = { type1: "CHARGEABLE", status1: "PENDING" };
-    const { hasChargeablePending } = getPendingInfo(fields, values);
-    expect(hasChargeablePending).toBe(true);
-  });
-
-  it("returns pending for SPECIAL_CONTRACT row not APPROVED", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = { type1: "SPECIAL_CONTRACT", status1: "PENDING" };
-    const { hasChargeablePending } = getPendingInfo(fields, values);
-    expect(hasChargeablePending).toBe(true);
-  });
-
-  it("returns false when WARRANTY row is not APPROVED (not chargeable)", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = { type1: "WARRANTY", status1: "PENDING" };
-    const { hasChargeablePending } = getPendingInfo(fields, values);
-    expect(hasChargeablePending).toBe(false);
+    expect(hasChargeablePending).toBe(expected);
   });
 
   it("marks row as pending when status field is absent", () => {
@@ -454,68 +447,48 @@ describe("getPendingInfo", () => {
 // ── getPendingInfo ──────────────────────────────────────────────────
 
 describe("getPendingInfo", () => {
-  it("returns pending for COMMERCIAL_GOODWILL row not APPROVED", () => {
+  it.each<{ label: string; values: Record<string, string>; expected: boolean }>([
+    {
+      label: "returns pending for COMMERCIAL_GOODWILL row not APPROVED",
+      values: { type1: "COMMERCIAL_GOODWILL", status1: "PENDING" },
+      expected: true,
+    },
+    {
+      label: "returns pending for WARRANTY row with exchange actionType",
+      values: { type1: "WARRANTY", status1: "PENDING", actionType: "NEW_TOOL_EXCHANGE" },
+      expected: true,
+    },
+    {
+      label: "returns pending for SERVICE_OFFERING row with exchange actionType",
+      values: {
+        type1: "SERVICE_OFFERING",
+        status1: "PENDING",
+        actionType: "SPARE_PARTS_EXCHANGE",
+      },
+      expected: true,
+    },
+    {
+      label: "returns false for WARRANTY row with non-exchange actionType (REPAIR)",
+      values: { type1: "WARRANTY", status1: "PENDING", actionType: "REPAIR" },
+      expected: false,
+    },
+    {
+      label: "returns false when all rows are APPROVED",
+      values: { type1: "COMMERCIAL_GOODWILL", status1: "APPROVED" },
+      expected: false,
+    },
+    {
+      label: "returns false for CHARGEABLE row (not a Bosch internal type)",
+      values: { type1: "CHARGEABLE", status1: "PENDING", actionType: "REPAIR" },
+      expected: false,
+    },
+  ])("$label", ({ values, expected }) => {
     const fields = [
       makeField("type1", "diagnosticType"),
       makeField("status1", "diagnosticMaterialStatus"),
     ];
-    const values = { type1: "COMMERCIAL_GOODWILL", status1: "PENDING" };
     const { hasBoschInternalPending } = getPendingInfo(fields, values);
-    expect(hasBoschInternalPending).toBe(true);
-  });
-
-  it("returns pending for WARRANTY row with exchange actionType", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = { type1: "WARRANTY", status1: "PENDING", actionType: "NEW_TOOL_EXCHANGE" };
-    const { hasBoschInternalPending } = getPendingInfo(fields, values);
-    expect(hasBoschInternalPending).toBe(true);
-  });
-
-  it("returns pending for SERVICE_OFFERING row with exchange actionType", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = {
-      type1: "SERVICE_OFFERING",
-      status1: "PENDING",
-      actionType: "SPARE_PARTS_EXCHANGE",
-    };
-    const { hasBoschInternalPending } = getPendingInfo(fields, values);
-    expect(hasBoschInternalPending).toBe(true);
-  });
-
-  it("returns false for WARRANTY row with non-exchange actionType (REPAIR)", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = { type1: "WARRANTY", status1: "PENDING", actionType: "REPAIR" };
-    const { hasBoschInternalPending } = getPendingInfo(fields, values);
-    expect(hasBoschInternalPending).toBe(false);
-  });
-
-  it("returns false when all rows are APPROVED", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = { type1: "COMMERCIAL_GOODWILL", status1: "APPROVED" };
-    const { hasBoschInternalPending } = getPendingInfo(fields, values);
-    expect(hasBoschInternalPending).toBe(false);
-  });
-
-  it("returns false for CHARGEABLE row (not a Bosch internal type)", () => {
-    const fields = [
-      makeField("type1", "diagnosticType"),
-      makeField("status1", "diagnosticMaterialStatus"),
-    ];
-    const values = { type1: "CHARGEABLE", status1: "PENDING", actionType: "REPAIR" };
-    const { hasBoschInternalPending } = getPendingInfo(fields, values);
-    expect(hasBoschInternalPending).toBe(false);
+    expect(hasBoschInternalPending).toBe(expected);
   });
 });
 
@@ -888,18 +861,15 @@ describe("useDiagnosticsManager hook behavior", () => {
     expect(result.current.getQuantityForPosition("LA", "FC:9", 7)).toBe(7);
   });
 
-  it("falls back to defaultQuantity when faultCodeValue has no ':' separator", () => {
+  it.each<{ label: string; faultCodeValue: string }>([
+    { label: "faultCodeValue has no ':' separator", faultCodeValue: "FC9" },
+    { label: "faultCodeValue is empty", faultCodeValue: "" },
+    { label: "the parsed fault code number is NaN", faultCodeValue: "FC:abc" },
+  ])("falls back to defaultQuantity when $label", ({ faultCodeValue }) => {
     const { props } = createHookProps();
     const { result } = renderHook(() => useDiagnosticsManager(props));
 
-    expect(result.current.getQuantityForPosition("LA", "FC9", 0)).toBe(2);
-  });
-
-  it("falls back to defaultQuantity when faultCodeValue is empty", () => {
-    const { props } = createHookProps();
-    const { result } = renderHook(() => useDiagnosticsManager(props));
-
-    expect(result.current.getQuantityForPosition("LA", "", 0)).toBe(2);
+    expect(result.current.getQuantityForPosition("LA", faultCodeValue, 0)).toBe(2);
   });
 
   it("falls back to defaultQuantity for an unrecognized quantitySource", () => {
@@ -909,13 +879,6 @@ describe("useDiagnosticsManager hook behavior", () => {
     const { result } = renderHook(() => useDiagnosticsManager(props));
 
     expect(result.current.getQuantityForPosition("AC")).toBe(6);
-  });
-
-  it("returns defaultQuantity when the parsed fault code number is NaN", () => {
-    const { props } = createHookProps();
-    const { result } = renderHook(() => useDiagnosticsManager(props));
-
-    expect(result.current.getQuantityForPosition("LA", "FC:abc", 0)).toBe(2);
   });
 
   it("returns undefined when the position has no matching allowed position config", () => {
@@ -995,7 +958,7 @@ describe("useDiagnosticsManager hook behavior", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.materials.length).toBe(before + 1);
+      expect(result.current.materials).toHaveLength(before + 1);
     });
     expect(result.current.materials.at(-1)?.type).toBe("SERVICE_OFFERING");
   });

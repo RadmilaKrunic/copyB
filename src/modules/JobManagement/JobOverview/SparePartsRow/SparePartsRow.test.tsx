@@ -439,18 +439,57 @@ describe("SparePartsRow price field editability", () => {
   // Net effect: a WARRANTY row on a protected position (LA/FR/PC) showed discount locked
   // but totalAmount/netAmount unlocked — inconsistent, and contrary to "discount and
   // totalAmount/netAmount should follow the same editability rule".
-  it("locks discount AND totalAmount together for a non-editable jobType (WARRANTY) on a protected position (LA)", () => {
+  it.each<{
+    label: string;
+    position: string;
+    jobType: string;
+    discountBase: DiagnosticsContextValue["discountBase"];
+    amountField: "totalAmount" | "netAmount";
+  }>([
+    {
+      label:
+        "locks discount AND totalAmount together for a non-editable jobType (WARRANTY) on a protected position (LA)",
+      position: "LA",
+      jobType: "WARRANTY",
+      discountBase: "GROSS_PRICE",
+      amountField: "totalAmount",
+    },
+    {
+      label:
+        "keeps discount AND netAmount disabled for COMMERCIAL_GOODWILL on LA in NET_PRICE mode",
+      position: "LA",
+      jobType: "COMMERCIAL_GOODWILL",
+      discountBase: "NET_PRICE",
+      amountField: "netAmount",
+    },
+    {
+      label:
+        "locks discount AND totalAmount together for CHARGEABLE on a material position (SP) — summary-controlled instead",
+      position: "SP",
+      jobType: "CHARGEABLE",
+      discountBase: "GROSS_PRICE",
+      amountField: "totalAmount",
+    },
+    {
+      label:
+        "keeps discount AND totalAmount disabled for COMMERCIAL_GOODWILL on a material position (SP)",
+      position: "SP",
+      jobType: "COMMERCIAL_GOODWILL",
+      discountBase: "GROSS_PRICE",
+      amountField: "totalAmount",
+    },
+  ])("$label", ({ position, jobType, discountBase, amountField }) => {
     renderRow(
       {
-        row0_position: "LA",
-        row0_type: "WARRANTY",
+        row0_position: position,
+        row0_type: jobType,
       },
       [],
-      "GROSS_PRICE",
+      discountBase,
     );
 
     expect(screen.getByTestId("field-row0_discount")).toBeDisabled();
-    expect(screen.getByTestId("field-row0_totalAmount")).toBeDisabled();
+    expect(screen.getByTestId(`field-row0_${amountField}`)).toBeDisabled();
   });
 
   it("unlocks discount AND totalAmount together for CHARGEABLE on a protected position (LA)", () => {
@@ -465,48 +504,6 @@ describe("SparePartsRow price field editability", () => {
 
     expect(screen.getByTestId("field-row0_discount")).toBeEnabled();
     expect(screen.getByTestId("field-row0_totalAmount")).toBeEnabled();
-  });
-
-  it("keeps discount AND netAmount disabled for COMMERCIAL_GOODWILL on LA in NET_PRICE mode", () => {
-    renderRow(
-      {
-        row0_position: "LA",
-        row0_type: "COMMERCIAL_GOODWILL",
-      },
-      [],
-      "NET_PRICE",
-    );
-
-    expect(screen.getByTestId("field-row0_discount")).toBeDisabled();
-    expect(screen.getByTestId("field-row0_netAmount")).toBeDisabled();
-  });
-
-  it("locks discount AND totalAmount together for CHARGEABLE on a material position (SP) — summary-controlled instead", () => {
-    renderRow(
-      {
-        row0_position: "SP",
-        row0_type: "CHARGEABLE",
-      },
-      [],
-      "GROSS_PRICE",
-    );
-
-    expect(screen.getByTestId("field-row0_discount")).toBeDisabled();
-    expect(screen.getByTestId("field-row0_totalAmount")).toBeDisabled();
-  });
-
-  it("keeps discount AND totalAmount disabled for COMMERCIAL_GOODWILL on a material position (SP)", () => {
-    renderRow(
-      {
-        row0_position: "SP",
-        row0_type: "COMMERCIAL_GOODWILL",
-      },
-      [],
-      "GROSS_PRICE",
-    );
-
-    expect(screen.getByTestId("field-row0_discount")).toBeDisabled();
-    expect(screen.getByTestId("field-row0_totalAmount")).toBeDisabled();
   });
 
   // Regression test: earlier tests in this block all start already at the target jobType on

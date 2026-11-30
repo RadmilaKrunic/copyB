@@ -28,11 +28,9 @@ export const LABOR_EXCHANGE_RULES_TO_LEVEL: Record<string, string> = {
   level3Exchange: "L3",
 };
 
-const LABOR_EXCHANGE_METHOD_ORDER: LaborExchangeMethodKey[] = [
-  "sparePartsExchange",
-  "newToolExchange",
-  "accessoryExchange",
-];
+// A Set keeps insertion order, so forEach below still walks the methods in this order.
+const LABOR_EXCHANGE_METHOD_ORDER: ReadonlySet<LaborExchangeMethodKey> =
+  new Set<LaborExchangeMethodKey>(["sparePartsExchange", "newToolExchange", "accessoryExchange"]);
 
 export const LABOR_COST_PER_UNIT_FIELD_BASE_NAMES: Record<LaborExchangeMethodKey, string> = {
   sparePartsExchange: "laborCostPerUnitSparePartsExchange",
@@ -43,7 +41,7 @@ export const LABOR_COST_PER_UNIT_FIELD_BASE_NAMES: Record<LaborExchangeMethodKey
 const isLaborExchangeMethod = (
   value: string | undefined | null,
 ): value is LaborExchangeMethodKey => {
-  return LABOR_EXCHANGE_METHOD_ORDER.includes(value as LaborExchangeMethodKey);
+  return LABOR_EXCHANGE_METHOD_ORDER.has(value as LaborExchangeMethodKey);
 };
 
 const getSelectedLaborExchangeMethod = (

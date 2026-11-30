@@ -2343,91 +2343,39 @@ describe("formValidation", () => {
         expect(errors.asset_serialNumber).toBe("Serial number must have valid length");
       });
 
-      it("length 9 is valid — no error", () => {
+      it.each<{ label: string; serialNumber: string; initialErrors: ValidationErrors }>([
+        {
+          label: "length 9",
+          serialNumber: "123456789",
+          initialErrors: { asset_serialNumber: "old error" },
+        },
+        { label: "length 12", serialNumber: "123456789012", initialErrors: {} },
+        { label: "value '999'", serialNumber: "999", initialErrors: {} },
+        { label: "length 3 non-999", serialNumber: "ABC", initialErrors: {} },
+      ])("$label is valid — no error", ({ serialNumber, initialErrors }) => {
         const fields = [makeSerialField()];
-        const errors: ValidationErrors = { asset_serialNumber: "old error" };
+        const errors: ValidationErrors = { ...initialErrors };
         validateByAction({
           errors,
           mandatoryFields: [],
-          values: { asset_serialNumber: "123456789" },
+          values: { asset_serialNumber: serialNumber },
           fields,
           t: mockT,
         });
         expect(errors.asset_serialNumber).toBeUndefined();
       });
 
-      it("length 12 is valid — no error", () => {
+      it.each<{ label: string; serialNumber: string }>([
+        { label: "length 10", serialNumber: "1234567890" },
+        { label: "length 11", serialNumber: "12345678901" },
+        { label: "length 1 (not 3, not 999)", serialNumber: "A" },
+      ])("$label is invalid", ({ serialNumber }) => {
         const fields = [makeSerialField()];
         const errors: ValidationErrors = {};
         validateByAction({
           errors,
           mandatoryFields: [],
-          values: { asset_serialNumber: "123456789012" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_serialNumber).toBeUndefined();
-      });
-
-      it("length 10 is invalid", () => {
-        const fields = [makeSerialField()];
-        const errors: ValidationErrors = {};
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_serialNumber: "1234567890" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_serialNumber).toBeDefined();
-      });
-
-      it("length 11 is invalid", () => {
-        const fields = [makeSerialField()];
-        const errors: ValidationErrors = {};
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_serialNumber: "12345678901" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_serialNumber).toBeDefined();
-      });
-
-      it("value '999' is valid — no error", () => {
-        const fields = [makeSerialField()];
-        const errors: ValidationErrors = {};
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_serialNumber: "999" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_serialNumber).toBeUndefined();
-      });
-
-      it("length 3 non-999 is valid — no error", () => {
-        const fields = [makeSerialField()];
-        const errors: ValidationErrors = {};
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_serialNumber: "ABC" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_serialNumber).toBeUndefined();
-      });
-
-      it("length 1 (not 3, not 999) is invalid", () => {
-        const fields = [makeSerialField()];
-        const errors: ValidationErrors = {};
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_serialNumber: "A" },
+          values: { asset_serialNumber: serialNumber },
           fields,
           t: mockT,
         });
@@ -2477,7 +2425,25 @@ describe("formValidation", () => {
         expect(errors.orderDate).toBeUndefined();
       });
 
-      it("clears stale error when purchaseDate is empty", () => {
+      interface DateCase {
+        label: string;
+        purchaseDate: string;
+        manufacturedDate: string;
+      }
+
+      it.each<DateCase>([
+        { label: "purchaseDate is empty", purchaseDate: "", manufacturedDate: "06/2024" },
+        {
+          label: "manufactured date is unparseable",
+          purchaseDate: "2024-05-01",
+          manufacturedDate: "bad-value",
+        },
+        {
+          label: "manufactured date is before purchase date",
+          purchaseDate: "2024-06-01",
+          manufacturedDate: "03/2024",
+        },
+      ])("clears stale error when $label", ({ purchaseDate, manufacturedDate }) => {
         const fields = [makePurchaseField()];
         const errors: ValidationErrors = {
           asset_purchaseDate: "Manufacture date must be before or in same month as purchase date",
@@ -2485,84 +2451,37 @@ describe("formValidation", () => {
         validateByAction({
           errors,
           mandatoryFields: [],
-          values: { asset_purchaseDate: "", asset_manufacturedDate: "06/2024" },
+          values: { asset_purchaseDate: purchaseDate, asset_manufacturedDate: manufacturedDate },
           fields,
           t: mockT,
         });
         expect(errors.asset_purchaseDate).toBeUndefined();
       });
 
-      it("clears stale error when manufactured date is unparseable", () => {
-        const fields = [makePurchaseField()];
-        const errors: ValidationErrors = {
-          asset_purchaseDate: "Manufacture date must be before or in same month as purchase date",
-        };
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_purchaseDate: "2024-05-01", asset_manufacturedDate: "bad-value" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_purchaseDate).toBeUndefined();
-      });
-
-      it("clears stale error when manufactured date is before purchase date", () => {
-        const fields = [makePurchaseField()];
-        const errors: ValidationErrors = {
-          asset_purchaseDate: "Manufacture date must be before or in same month as purchase date",
-        };
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_purchaseDate: "2024-06-01", asset_manufacturedDate: "03/2024" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_purchaseDate).toBeUndefined();
-      });
-
-      it("accepts compact YYYYMM manufactured date format", () => {
-        const fields = [makePurchaseField()];
-        const errors: ValidationErrors = {};
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: { asset_purchaseDate: "2024-05-01", asset_manufacturedDate: "202407" },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_purchaseDate).toBe(
-          "Manufacture date must be before or in same month as purchase date",
-        );
-      });
-
-      it("accepts ISO YYYY-MM-DD manufactured date format", () => {
-        const fields = [makePurchaseField()];
-        const errors: ValidationErrors = {};
-        validateByAction({
-          errors,
-          mandatoryFields: [],
-          values: {
-            asset_purchaseDate: "2024-05-01",
-            asset_manufacturedDate: "2024-07-15",
-          },
-          fields,
-          t: mockT,
-        });
-        expect(errors.asset_purchaseDate).toBe(
-          "Manufacture date must be before or in same month as purchase date",
-        );
-      });
-
-      it("accepts non-ISO purchase date parsed via Date constructor", () => {
-        const fields = [makePurchaseField()];
-        const errors: ValidationErrors = {};
+      it.each<DateCase>([
+        {
+          label: "compact YYYYMM manufactured date format",
+          purchaseDate: "2024-05-01",
+          manufacturedDate: "202407",
+        },
+        {
+          label: "ISO YYYY-MM-DD manufactured date format",
+          purchaseDate: "2024-05-01",
+          manufacturedDate: "2024-07-15",
+        },
         // "May 10, 2024" is a valid Date but not ISO format
+        {
+          label: "non-ISO purchase date parsed via Date constructor",
+          purchaseDate: "May 10, 2024",
+          manufacturedDate: "06/2024",
+        },
+      ])("accepts $label", ({ purchaseDate, manufacturedDate }) => {
+        const fields = [makePurchaseField()];
+        const errors: ValidationErrors = {};
         validateByAction({
           errors,
           mandatoryFields: [],
-          values: { asset_purchaseDate: "May 10, 2024", asset_manufacturedDate: "06/2024" },
+          values: { asset_purchaseDate: purchaseDate, asset_manufacturedDate: manufacturedDate },
           fields,
           t: mockT,
         });

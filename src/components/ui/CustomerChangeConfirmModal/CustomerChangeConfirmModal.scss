@@ -43,7 +43,7 @@
     padding: 12px 14px;
     text-align: left;
     vertical-align: top;
-    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   &__table-header th {

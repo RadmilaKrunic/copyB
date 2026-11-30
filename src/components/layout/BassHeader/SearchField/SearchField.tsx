@@ -3,6 +3,12 @@ import { SetStateAction, useState } from "react";
 import "./SearchField.scss";
 import { useTranslation } from "react-i18next";
 
+// The input mounts only after the user opens search, so focusing it here follows
+// that explicit action instead of stealing focus on page load (Sonar S9379).
+const focusOnMount = (input: HTMLInputElement | null) => {
+  input?.focus();
+};
+
 export default function SearchField() {
   const [searchValue, setSearchValue] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
@@ -35,7 +41,7 @@ export default function SearchField() {
             placeholder={t("search")}
             value={searchValue}
             onChange={handleChange}
-            autoFocus
+            ref={focusOnMount}
           />
         )}
 

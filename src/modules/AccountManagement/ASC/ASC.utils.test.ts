@@ -773,7 +773,7 @@ describe("ASC.utils", () => {
       const updatedSections = updateLaborExchangeSections(sections, "level3Exchange");
       const exchangeActions: Array<{ mode?: string }> = updatedSections[0].areas[0].actions ?? [];
 
-      expect(exchangeActions.length).toBe(3);
+      expect(exchangeActions).toHaveLength(3);
       expect(exchangeActions[0].mode).toBe("secondary");
       expect(exchangeActions[2].mode).toBe("primary");
     });

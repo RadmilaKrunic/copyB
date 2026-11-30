@@ -416,7 +416,11 @@ describe("GenericArea", () => {
   });
 
   describe("CSS Classes", () => {
-    it("applies generic-area class", () => {
+    it.each<{ className: string; description: string }>([
+      { className: "generic-area", description: "the area" },
+      { className: "area-title", description: "the title" },
+      { className: "area-fields", description: "the fields container" },
+    ])("applies $className class to $description", ({ className }) => {
       const area: Area = {
         name: "testArea",
         label: "Test Area",
@@ -431,43 +435,7 @@ describe("GenericArea", () => {
       const { container } = renderWithContext(area);
 
       // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-      expect(container.querySelector(".generic-area")).toBeInTheDocument();
-    });
-
-    it("applies area-title class to title", () => {
-      const area: Area = {
-        name: "testArea",
-        label: "Test Area",
-        position: 1,
-        fields: [],
-        dependFieldCondition: "",
-        dependentFields: [],
-        actions: null,
-        isSubArea: false,
-      };
-
-      const { container } = renderWithContext(area);
-
-      // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-      expect(container.querySelector(".area-title")).toBeInTheDocument();
-    });
-
-    it("applies area-fields class to fields container", () => {
-      const area: Area = {
-        name: "testArea",
-        label: "Test Area",
-        position: 1,
-        fields: [],
-        dependFieldCondition: "",
-        dependentFields: [],
-        actions: null,
-        isSubArea: false,
-      };
-
-      const { container } = renderWithContext(area);
-
-      // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-      expect(container.querySelector(".area-fields")).toBeInTheDocument();
+      expect(container.querySelector(`.${className}`)).toBeInTheDocument();
     });
   });
 
