@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { AxiosError } from "axios";
 import CreateReimbursement from "./CreateReimbursement";
 import { MessagesContext } from "../../../contexts/messagescontext";
 
@@ -269,6 +270,35 @@ describe("CreateReimbursement", () => {
     expect(analyticsMock.trackActionFailed).toHaveBeenCalledWith(
       expect.objectContaining({ failedAction: "reimbursement_created" }),
     );
+  });
+
+  it.each([
+    ["axios timeout", new AxiosError("timeout of 300000ms exceeded", "ECONNABORTED")],
+    ["gateway timeout", { response: { status: 504 } }],
+  ])("pushes timeout message when create reimbursement fails with %s", async (_label, error) => {
+    shouldExecuteDryRunQuery = false;
+    mockGenerateReimbursement.mockRejectedValueOnce(error);
+
+    renderComponent();
+
+    fireEvent.click(screen.getByRole("button", { name: "onCreate" }));
+
+    await waitFor(() => {
+      expect(mockSetMessages).toHaveBeenCalledTimes(1);
+    });
+
+    const updateMessages = mockSetMessages.mock.calls[0][0] as (
+      prev: Array<Record<string, unknown>>,
+    ) => Array<Record<string, unknown>>;
+
+    expect(updateMessages([])).toEqual([
+      {
+        text: "createReimbursementTimeout",
+        type: "warning",
+        duration: 10000,
+      },
+    ]);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("disables action status when ascDetails is empty", () => {

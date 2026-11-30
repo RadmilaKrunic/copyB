@@ -19,7 +19,8 @@ import "./CreateReimbursement.scss";
 import { formatDateToDisplay } from "../../../utils/dateFormatter";
 import { CountryConfig } from "../../../api/services/countryConfiguration/countryConfiguration";
 import { useNavigate } from "react-router-dom";
-import { MessagesContext } from "../../../contexts/messagescontext";
+import { Message, MessagesContext } from "../../../contexts/messagescontext";
+import { isTimeoutError } from "../../../api/axios-client/isTimeoutError";
 
 function CreateReimbursement() {
   const { t } = useTranslation("translation", { keyPrefix: "app" });
@@ -80,10 +81,10 @@ function CreateReimbursement() {
   const createReimbursementError = useCallback(
     (error: unknown) => {
       setIsCreatingReimbursement(false);
-      setMessages((prev) => [
-        ...prev,
-        { text: t("createReimbursementError"), type: "error", duration: 3000 },
-      ]);
+      const message: Message = isTimeoutError(error)
+        ? { text: t("createReimbursementTimeout"), type: "warning", duration: 10000 }
+        : { text: t("createReimbursementError"), type: "error", duration: 3000 };
+      setMessages((prev) => [...prev, message]);
       analytics.trackActionFailed({
         failedAction: AnalyticsEventName.REIMBURSEMENT_CREATED,
         failureReason: toFailureReason(error),
