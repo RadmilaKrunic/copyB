@@ -577,20 +577,6 @@ describe("CreateJob", () => {
       });
     });
 
-    it("renders Next button", async () => {
-      renderComponent();
-      await waitFor(() => {
-        expect(screen.getByText("Next")).toBeInTheDocument();
-      });
-    });
-
-    it("renders Submit button", async () => {
-      renderComponent();
-      await waitFor(() => {
-        expect(screen.getByText("Submit")).toBeInTheDocument();
-      });
-    });
-
     it("renders Cancel button", async () => {
       renderComponent();
       await waitFor(() => {
@@ -598,10 +584,14 @@ describe("CreateJob", () => {
       });
     });
 
-    it("renders Add More Tools button", async () => {
+    it.each<{ label: string }>([
+      { label: "Next" },
+      { label: "Submit" },
+      { label: "Add More Tools" },
+    ])("renders $label button", async ({ label }) => {
       renderComponent();
       await waitFor(() => {
-        expect(screen.getByText("Add More Tools")).toBeInTheDocument();
+        expect(screen.getByText(label)).toBeInTheDocument();
       });
     });
   });

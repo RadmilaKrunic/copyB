@@ -22,18 +22,12 @@ describe("Main", () => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
 
-  it("renders breadcrumbs", () => {
+  it.each<{ name: string; testId: string }>([
+    { name: "breadcrumbs", testId: "breadcrumbs" },
+    { name: "messages list", testId: "messages-list" },
+    { name: "app routes", testId: "app-routes" },
+  ])("renders $name", ({ testId }) => {
     render(React.createElement(Main));
-    expect(screen.getByTestId("breadcrumbs")).toBeInTheDocument();
-  });
-
-  it("renders messages list", () => {
-    render(React.createElement(Main));
-    expect(screen.getByTestId("messages-list")).toBeInTheDocument();
-  });
-
-  it("renders app routes", () => {
-    render(React.createElement(Main));
-    expect(screen.getByTestId("app-routes")).toBeInTheDocument();
+    expect(screen.getByTestId(testId)).toBeInTheDocument();
   });
 });

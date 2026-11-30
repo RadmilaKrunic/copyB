@@ -246,29 +246,16 @@ describe("translateStaticOptions", () => {
     expect(result).toHaveLength(2);
   });
 
-  it("does not prepend a placeholder for reimbursementMethod dropdowns", () => {
+  it.each<{ fieldName: string }>([
+    { fieldName: "reimbursementMethod" },
+    { fieldName: "reimbursementCreateOn" },
+    { fieldName: "reimbursementPeriodType" },
+    { fieldName: "zone" },
+  ])("does not prepend a placeholder for $fieldName dropdowns", ({ fieldName }) => {
     const opts = [{ value: "A", name: "optionA" }];
-    const result = translateStaticOptions("reimbursementMethod", opts, mockT);
+    const result = translateStaticOptions(fieldName, opts, mockT);
     expect(result).toHaveLength(1);
     expect(result[0].value).toBe("A");
-  });
-
-  it("does not prepend a placeholder for reimbursementCreateOn dropdowns", () => {
-    const opts = [{ value: "A", name: "optionA" }];
-    const result = translateStaticOptions("reimbursementCreateOn", opts, mockT);
-    expect(result).toHaveLength(1);
-  });
-
-  it("does not prepend a placeholder for reimbursementPeriodType dropdowns", () => {
-    const opts = [{ value: "A", name: "optionA" }];
-    const result = translateStaticOptions("reimbursementPeriodType", opts, mockT);
-    expect(result).toHaveLength(1);
-  });
-
-  it("does not prepend a placeholder for zone dropdowns", () => {
-    const opts = [{ value: "A", name: "optionA" }];
-    const result = translateStaticOptions("zone", opts, mockT);
-    expect(result).toHaveLength(1);
   });
 
   it("does not prepend a placeholder for serviceCenterType dropdowns", () => {

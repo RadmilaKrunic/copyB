@@ -27,6 +27,12 @@ describe("SearchField", () => {
     expect(screen.getByPlaceholderText("search")).toBeInTheDocument();
   });
 
+  it("focuses the search input after it is opened", () => {
+    render(<SearchField />);
+    fireEvent.click(screen.getByTestId("search-button"));
+    expect(screen.getByPlaceholderText("search")).toHaveFocus();
+  });
+
   it("shows clear button when search value is entered", () => {
     render(<SearchField />);
     fireEvent.click(screen.getByTestId("search-button"));

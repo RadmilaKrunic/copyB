@@ -759,20 +759,33 @@ describe("getAutofillFieldName", () => {
     expect(getAutofillFieldName("plainName", "fallback")).toBe("fallback");
   });
 
-  it("replaces baretoolNumber for assetData names without an index", () => {
-    expect(getAutofillFieldName("assetData_baretoolNumber", "brand")).toBe("assetData_brand");
-  });
-
-  it("uses the index-prefix rule for assetData names that do not end with baretoolNumber", () => {
-    expect(getAutofillFieldName("assetData#1_toolModelName", "brand")).toBe("assetData#1_brand");
-  });
-
-  it("keeps everything up to and including the first #<n>_ marker", () => {
-    expect(getAutofillFieldName("a_b#12_c_d", "x")).toBe("a_b#12_x");
-  });
-
-  it("returns the field name unchanged when the name has no index", () => {
-    expect(getAutofillFieldName("order_customer_email", "firstName")).toBe("firstName");
+  it.each<{ label: string; name: string; autofillName: string; expected: string }>([
+    {
+      label: "replaces baretoolNumber for assetData names without an index",
+      name: "assetData_baretoolNumber",
+      autofillName: "brand",
+      expected: "assetData_brand",
+    },
+    {
+      label: "uses the index-prefix rule for assetData names that do not end with baretoolNumber",
+      name: "assetData#1_toolModelName",
+      autofillName: "brand",
+      expected: "assetData#1_brand",
+    },
+    {
+      label: "keeps everything up to and including the first #<n>_ marker",
+      name: "a_b#12_c_d",
+      autofillName: "x",
+      expected: "a_b#12_x",
+    },
+    {
+      label: "returns the field name unchanged when the name has no index",
+      name: "order_customer_email",
+      autofillName: "firstName",
+      expected: "firstName",
+    },
+  ])("$label", ({ name, autofillName, expected }) => {
+    expect(getAutofillFieldName(name, autofillName)).toBe(expected);
   });
 });
 
@@ -1247,71 +1260,115 @@ describe("getSparePartCompatibilityMessage", () => {
     expect(result).toBe("");
   });
 
-  it("returns empty string when sparePartNotBelongsToTool is undefined", () => {
+  it.each<{ label: string; sparePartNotBelongsToTool: Record<string, boolean> | undefined }>([
+    { label: "sparePartNotBelongsToTool is undefined", sparePartNotBelongsToTool: undefined },
+    {
+      label: "the field has no entry in sparePartNotBelongsToTool",
+      sparePartNotBelongsToTool: {},
+    },
+    {
+      label: "the flagged value is explicitly false",
+      sparePartNotBelongsToTool: { row1_sparePartNumber: false },
+    },
+  ])("returns empty string when $label", ({ sparePartNotBelongsToTool }) => {
     const result = getSparePartCompatibilityMessage(
       sparePartField,
       "row1_sparePartNumber",
       { row1_rowType: "WARRANTY" },
       [rowTypeField()],
+      sparePartNotBelongsToTool,
     );
     expect(result).toBe("");
   });
 
-  it("returns empty string when the field has no entry in sparePartNotBelongsToTool", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "WARRANTY" },
-      [rowTypeField()],
-      {},
-    );
-    expect(result).toBe("");
-  });
-
-  it("returns empty string when the flagged value is explicitly false", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "WARRANTY" },
-      [rowTypeField()],
-      { row1_sparePartNumber: false },
-    );
-    expect(result).toBe("");
-  });
-
-  it("returns incompatibleWarrantyType for a WARRANTY row with no position field present (defaults to material)", () => {
+  it.each<{ label: string; values: Record<string, string>; fields: Field[]; expected: string }>([
     // Regression test: a row config without a diagnosticPosition field must still be
     // treated as material for a sparePartNumber field, not silently skipped.
+    {
+      label:
+        "returns incompatibleWarrantyType for a WARRANTY row with no position field present (defaults to material)",
+      values: { row1_rowType: "WARRANTY", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField()],
+      expected: "incompatibleWarrantyType",
+    },
+    {
+      label:
+        "returns incompatibleServiceOfferingType for a SERVICE_OFFERING row with no position field present",
+      values: { row1_rowType: "SERVICE_OFFERING", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField()],
+      expected: "incompatibleServiceOfferingType",
+    },
+    {
+      label:
+        "returns incompatibleWarrantyType when a position field is present with a material value (SP)",
+      values: { row1_rowType: "WARRANTY", row1_position: "SP", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField(), positionField()],
+      expected: "incompatibleWarrantyType",
+    },
+    {
+      label:
+        "returns empty string when a position field is present but its value is not a material position",
+      values: { row1_rowType: "WARRANTY", row1_position: "LB", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField(), positionField()],
+      expected: "",
+    },
+    {
+      label: "returns empty string when a position field is present but has no value",
+      values: { row1_rowType: "WARRANTY", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField(), positionField()],
+      expected: "",
+    },
+    {
+      label: "returns empty string for a SERVICE_OFFERING row with an exchange actionType",
+      values: { row1_rowType: "SERVICE_OFFERING", actionType: "SPARE_PARTS_EXCHANGE" },
+      fields: [sparePartField, rowTypeField()],
+      expected: "",
+    },
+    {
+      label: "treats a missing actionType as a non-exchange action",
+      values: { row1_rowType: "WARRANTY" },
+      fields: [sparePartField, rowTypeField()],
+      expected: "incompatibleWarrantyType",
+    },
+    {
+      label: "compares the row type case-insensitively",
+      values: { row1_rowType: "warranty", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField()],
+      expected: "incompatibleWarrantyType",
+    },
+    {
+      label: "returns empty string when rowType is neither WARRANTY nor SERVICE_OFFERING",
+      values: { row1_rowType: "REPAIR", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField()],
+      expected: "",
+    },
+    {
+      label: "returns empty string when the row type value is not set",
+      values: { actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField()],
+      expected: "",
+    },
+    {
+      label: "returns empty string when no matching diagnosticType field exists",
+      values: { actionType: "REPAIR" },
+      fields: [sparePartField],
+      expected: "",
+    },
+    {
+      label: "ignores a diagnosticType field that belongs to another row",
+      values: { row2_rowType: "WARRANTY", actionType: "REPAIR" },
+      fields: [sparePartField, rowTypeField("row2_")],
+      expected: "",
+    },
+  ])("$label", ({ values, fields, expected }) => {
     const result = getSparePartCompatibilityMessage(
       sparePartField,
       "row1_sparePartNumber",
-      { row1_rowType: "WARRANTY", actionType: "REPAIR" },
-      [sparePartField, rowTypeField()],
+      values,
+      fields,
       { row1_sparePartNumber: true },
     );
-    expect(result).toBe("incompatibleWarrantyType");
-  });
-
-  it("returns incompatibleServiceOfferingType for a SERVICE_OFFERING row with no position field present", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "SERVICE_OFFERING", actionType: "REPAIR" },
-      [sparePartField, rowTypeField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("incompatibleServiceOfferingType");
-  });
-
-  it("returns incompatibleWarrantyType when a position field is present with a material value (SP)", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "WARRANTY", row1_position: "SP", actionType: "REPAIR" },
-      [sparePartField, rowTypeField(), positionField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("incompatibleWarrantyType");
+    expect(result).toBe(expected);
   });
 
   it.each(["SP", "PN", "AC"])("treats position %s as material", (position) => {
@@ -1323,28 +1380,6 @@ describe("getSparePartCompatibilityMessage", () => {
       { row1_sparePartNumber: true },
     );
     expect(result).toBe("incompatibleServiceOfferingType");
-  });
-
-  it("returns empty string when a position field is present but its value is not a material position", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "WARRANTY", row1_position: "LB", actionType: "REPAIR" },
-      [sparePartField, rowTypeField(), positionField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("");
-  });
-
-  it("returns empty string when a position field is present but has no value", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "WARRANTY", actionType: "REPAIR" },
-      [sparePartField, rowTypeField(), positionField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("");
   });
 
   it.each(["NEW_TOOL_EXCHANGE", "SPARE_PARTS_EXCHANGE", "ACCESSORIES_EXCHANGE"])(
@@ -1360,81 +1395,4 @@ describe("getSparePartCompatibilityMessage", () => {
       expect(result).toBe("");
     },
   );
-
-  it("returns empty string for a SERVICE_OFFERING row with an exchange actionType", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "SERVICE_OFFERING", actionType: "SPARE_PARTS_EXCHANGE" },
-      [sparePartField, rowTypeField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("");
-  });
-
-  it("treats a missing actionType as a non-exchange action", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "WARRANTY" },
-      [sparePartField, rowTypeField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("incompatibleWarrantyType");
-  });
-
-  it("compares the row type case-insensitively", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "warranty", actionType: "REPAIR" },
-      [sparePartField, rowTypeField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("incompatibleWarrantyType");
-  });
-
-  it("returns empty string when rowType is neither WARRANTY nor SERVICE_OFFERING", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row1_rowType: "REPAIR", actionType: "REPAIR" },
-      [sparePartField, rowTypeField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("");
-  });
-
-  it("returns empty string when the row type value is not set", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { actionType: "REPAIR" },
-      [sparePartField, rowTypeField()],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("");
-  });
-
-  it("returns empty string when no matching diagnosticType field exists", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { actionType: "REPAIR" },
-      [sparePartField],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("");
-  });
-
-  it("ignores a diagnosticType field that belongs to another row", () => {
-    const result = getSparePartCompatibilityMessage(
-      sparePartField,
-      "row1_sparePartNumber",
-      { row2_rowType: "WARRANTY", actionType: "REPAIR" },
-      [sparePartField, rowTypeField("row2_")],
-      { row1_sparePartNumber: true },
-    );
-    expect(result).toBe("");
-  });
 });

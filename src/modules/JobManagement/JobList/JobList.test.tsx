@@ -59,18 +59,12 @@ function renderJobList() {
 }
 
 describe("JobList", () => {
-  it("renders filters", () => {
+  it.each<{ testId: string }>([
+    { testId: "filters" },
+    { testId: "table" },
+    { testId: "pagination" },
+  ])("renders $testId", ({ testId }) => {
     renderJobList();
-    expect(screen.getByTestId("filters")).toBeInTheDocument();
-  });
-
-  it("renders table", () => {
-    renderJobList();
-    expect(screen.getByTestId("table")).toBeInTheDocument();
-  });
-
-  it("renders pagination", () => {
-    renderJobList();
-    expect(screen.getByTestId("pagination")).toBeInTheDocument();
+    expect(screen.getByTestId(testId)).toBeInTheDocument();
   });
 });

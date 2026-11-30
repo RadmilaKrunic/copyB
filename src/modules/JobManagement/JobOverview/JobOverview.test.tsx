@@ -1149,45 +1149,14 @@ describe("JobOverview", () => {
     expect(warrantyMutateMock).not.toHaveBeenCalled();
   });
 
-  it("renders job in on-hold state without crashing", () => {
+  it.each<{ label: string; jobStatus: string; isOnHold: boolean }>([
+    { label: "on-hold state", jobStatus: "IN_DIAGNOSTICS", isOnHold: true },
+    { label: "DELIVERED status", jobStatus: "DELIVERED", isOnHold: false },
+    { label: "WAITING_FOR_APPROVAL status", jobStatus: "WAITING_FOR_APPROVAL", isOnHold: false },
+    { label: "IN_REPAIR status", jobStatus: "IN_REPAIR", isOnHold: false },
+  ])("renders job in $label without crashing", ({ jobStatus, isOnHold }) => {
     useJobByIdMock.mockReturnValue({
-      data: { job: { jobStatus: "IN_DIAGNOSTICS", isOnHold: true } },
-      isLoading: false,
-      error: null,
-    });
-
-    render(<JobOverview />);
-
-    expect(screen.getByText("job-overview-header")).toBeInTheDocument();
-  });
-
-  it("renders job in DELIVERED status without crashing", () => {
-    useJobByIdMock.mockReturnValue({
-      data: { job: { jobStatus: "DELIVERED", isOnHold: false } },
-      isLoading: false,
-      error: null,
-    });
-
-    render(<JobOverview />);
-
-    expect(screen.getByText("job-overview-header")).toBeInTheDocument();
-  });
-
-  it("renders job in WAITING_FOR_APPROVAL status", () => {
-    useJobByIdMock.mockReturnValue({
-      data: { job: { jobStatus: "WAITING_FOR_APPROVAL", isOnHold: false } },
-      isLoading: false,
-      error: null,
-    });
-
-    render(<JobOverview />);
-
-    expect(screen.getByText("job-overview-header")).toBeInTheDocument();
-  });
-
-  it("renders job in IN_REPAIR status", () => {
-    useJobByIdMock.mockReturnValue({
-      data: { job: { jobStatus: "IN_REPAIR", isOnHold: false } },
+      data: { job: { jobStatus, isOnHold } },
       isLoading: false,
       error: null,
     });

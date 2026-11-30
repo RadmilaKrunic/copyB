@@ -57,29 +57,42 @@ function renderDocumentFile(props: Record<string, unknown> = {}) {
 }
 
 describe("DocumentFile", () => {
-  it("renders the document row", () => {
-    renderDocumentFile();
-    expect(screen.getByTestId("document-file-test-doc")).toBeInTheDocument();
-  });
+  interface RenderCase {
+    name: string;
+    props: Record<string, unknown>;
+    getElement: () => HTMLElement;
+  }
 
-  it("renders file name with type", () => {
-    renderDocumentFile();
-    expect(screen.getByText("test.pdf")).toBeInTheDocument();
-  });
-
-  it("renders file name without type when type not provided", () => {
-    renderDocumentFile({ type: undefined });
-    expect(screen.getByText("test.pdf")).toBeInTheDocument();
-  });
-
-  it("renders file size when provided", () => {
-    renderDocumentFile({ size: 1048576 }); // 1MB
-    expect(screen.getByText(/1\.0 MB/)).toBeInTheDocument();
-  });
-
-  it("renders delete button for deletable type", () => {
-    renderDocumentFile();
-    expect(screen.getByTestId("delete-document-test-doc")).toBeInTheDocument();
+  it.each<RenderCase>([
+    {
+      name: "the document row",
+      props: {},
+      getElement: () => screen.getByTestId("document-file-test-doc"),
+    },
+    { name: "file name with type", props: {}, getElement: () => screen.getByText("test.pdf") },
+    {
+      name: "file name without type when type not provided",
+      props: { type: undefined },
+      getElement: () => screen.getByText("test.pdf"),
+    },
+    {
+      name: "file size when provided",
+      props: { size: 1048576 }, // 1MB
+      getElement: () => screen.getByText(/1\.0 MB/),
+    },
+    {
+      name: "delete button for deletable type",
+      props: {},
+      getElement: () => screen.getByTestId("delete-document-test-doc"),
+    },
+    {
+      name: "document icon",
+      props: {},
+      getElement: () => screen.getByTestId("icon-document-plain"),
+    },
+  ])("renders $name", ({ props, getElement }) => {
+    renderDocumentFile(props);
+    expect(getElement()).toBeInTheDocument();
   });
 
   it("hides delete button when hideDelete=true", () => {
@@ -121,11 +134,6 @@ describe("DocumentFile", () => {
     expect(deleteButton).toBeEnabled();
     await userEvent.click(deleteButton);
     await waitFor(() => expect(deleteFileFromServer).toHaveBeenCalledWith("file-123"));
-  });
-
-  it("renders document icon", () => {
-    renderDocumentFile();
-    expect(screen.getByTestId("icon-document-plain")).toBeInTheDocument();
   });
 
   it("passes sourceReferenceId to download api", async () => {
