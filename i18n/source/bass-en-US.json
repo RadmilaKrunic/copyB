@@ -1160,6 +1160,7 @@
     "selectDateRangeReimbursement": "Select an ASC and date range to view eligible claims.",
     "totalReimbursementAmount": "Total reimbursement amount",
     "createReimbursementError": "Failed to create reimbursement. Please try again later.",
+    "createReimbursementTimeout": "Please wait, while we generate your reimbursement. The process has started, and the reimbursement will be available in the reimbursement list once it is ready",
     "MANUAL": "Manual",
     "labourPricePerUnit": "Labour price per unit",
     "chargeablePricing": "Chargeable Pricing",
