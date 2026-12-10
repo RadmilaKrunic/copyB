@@ -129,27 +129,30 @@ export const useJobById = (jobId: string) => {
     queryFn: () => fetchJobById(jobId),
     enabled: !!jobId,
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    staleTime: DEFAULT_STALE_TIME_MS,
-    gcTime: DEFAULT_GC_TIME_MS,
+    refetchOnMount: "always",
+    staleTime: 0,
+    gcTime: 0, // detail pages (job, claim) load fresh on every open
   });
 };
 
-export const usePatchJob = () => {
+export const usePatchJobById = (
+  options?: UseMutationOptions<void, Error, { jobId: string; data: Partial<Job> }>,
+) => {
   const queryClient = useQueryClient();
-  
   return useMutation({
-    mutationFn: ({ jobId, data }: { jobId: string; data: unknown }) => patchJobByJobId(jobId, data),
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["job", variables.jobId] });
+    mutationFn: ({ jobId, data }: { jobId: string; data: Partial<Job> }) =>
+      patchJobByJobId(jobId, data),
+    ...options,
+    onSuccess: (...args) => {
+      void queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      options?.onSuccess?.(...args);
     },
   });
 };
 ```
 
 Pattern:
-1. **Named hooks** — `useJobs`, `useJobById`, `usePatchJob`
+1. **Named hooks** — `useJobs`, `useJobById`, `usePatchJobById`
 2. **`queryKey` array** — hierarchical caching: `["jobs"]`, `["job", jobId]`
 3. **`staleTime` / `gcTime`** — use constants from `utils/queryConstants`
 4. **`enabled` for dependent queries** — `enabled: !!jobId`

@@ -65,10 +65,15 @@ interface Field {
 
 ## tsconfig & Sonar
 
-- Root `tsconfig.json` is non-strict; `npm run typecheck` and Sonar (`sonar.typescript.tsconfigPath`) use it. `tsconfig.app.json` / `tsconfig.node.json` are strict.
-- Code must compile in both modes. Non-strict does not narrow `typeof x === "object" && x !== null` out of a fall-through; check `null` separately first (PR #36).
-- Sonar S4325 flags `!` / `as` casts as unnecessary under the non-strict root. Don't delete them blindly; rewrite assertion-free (narrowing, `defined()` helper in tests).
+Full checklist: "Type & Sonar gate" in `.github/copilot-instructions.md`. Code-level details:
+
+- Root `tsconfig.json` is non-strict (`npm run typecheck`, Sonar `sonar.typescript.tsconfigPath`); `tsconfig.app.json`, `tsconfig.test.json`, `tsconfig.node.json` are strict. Verify with `tsc` both without and with `--strict`.
+- Non-strict does not narrow `typeof x === "object" && x !== null` out of a fall-through; check `null` separately first (PR #36).
+- Sonar S4325 flags `!` / `as` casts as unnecessary under the non-strict root. Don't delete them blindly; rewrite assertion-free (narrowing, widened declared type, `defined()` helper in tests).
+- Backend fields that can be `null` are typed `T | null` (e.g. `MaterialItem.status: string | null`), not cast at the use site.
+- `useRef<Promise<void> | null>` guards: test with `ref.current !== null` (S6544), loop `while (ref.current !== null) await ref.current` to wait.
 - Sonar S6551: never `String(unknown)`; narrow, or `JSON.stringify` non-strings.
+- S3776: measure in cloud with `eslint-plugin-sonarjs` (`"sonarjs/cognitive-complexity": ["error", 0]` prints every score); split at >= 12.
 
 ## Console Logging
 

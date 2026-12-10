@@ -14,7 +14,8 @@ description: "ClaimOverview: claim spare-part rows, claim prices, useClaimMateri
 | Rows state     | `src/hooks/useClaimMaterialsManager.ts` (`claimMaterialToMaterialItem`)                        |
 | Row / area UI  | `ClaimSparePartsRow`, `ClaimSparePartsArea`, `ClaimArchivedSparePartsArea`, `ClaimSummaryArea` |
 | Decisions      | `hooks/useClaimDecisionPermissions.ts`, `ClaimNoteModal` (Revise / Reject / Approve)           |
-| API            | `api/services/claims`: `PUT /v1/claims/{id}/prices`, `POST /v1/claims/{id}/decision`, `PATCH /v1/claims/{id}/status/pending`, `POST /v1/claims/bulk-approve` |
+| API            | `api/services/claims`: `POST /v1/claims/{id}/prices/recalculate`, `PUT /v1/claims/{id}/prices`, `POST /v1/claims/{id}/decision`, `PATCH /v1/claims/{id}/status/pending`, `POST /v1/claims/bulk-approve` |
+| Helpers        | `ClaimOverview.utils.ts` (`withClaimRecalculateActions`, `withClaimValidateMandatoryFields`, `applyClaimRecalculation`, `CLAIM_VALIDATE_ACTION`), `claimPositionRestrictions.ts` |
 | Lists          | `ClaimList`; `ApprovalList` (job Bosch approval; bulk approve only for `BOSCH_APPROVAL_PENDING`, `MULTIPLE_APPROVAL_PENDING`) |
 
 ## Rules
@@ -23,16 +24,20 @@ description: "ClaimOverview: claim spare-part rows, claim prices, useClaimMateri
 - Rows rebuild & re-sync on every fresh claim fetch. Claim row keys are in `MANAGED_ROW_KEY_PREFIXES` so the diagnostics snapshot never overwrites them (PR #9: row 0 lost API prices).
 - Rules: matched by claim `actionType` + `jobType` from `CountryConfig.diagnosticsConfiguration.rules`. `PN` position requires `CAN_VIEW_NET_DEALER_PRICE`.
 - `discountBase` missing in config -> `NET_PRICE`.
-- Validate: `onValidateClaim` -> `buildClaimPayload` -> `handleActionWithValidation("onValidate", ...)` -> `PUT /v1/claims/{id}/prices`; response merged into claim data and synced.
+- Load: `useClaimById(id, { gcTime: 0 })` = fresh claim on every open; never mutate the cached claim / UI config in place (PR #100).
+- Row edits: `withClaimRecalculateActions` adds job-style `onRecalculatePrices` actions to claim row fields that have none (deployed UIConfig may lack them) -> `POST /v1/claims/{id}/prices/recalculate` with `buildClaimPayload` + `changes` (shared `buildRecalculationChange`, `mergeRecalculationChanges`, `dropRejectedRecalculationChange` from `JobOverview.utils`); `lineId` = row `sourceMaterial.id`; response merged via `applyClaimRecalculation`.
+- Validate: `onValidateClaim` -> `buildClaimPayload` + accumulated `changes` -> `handleActionWithValidation(CLAIM_VALIDATE_ACTION /* "validate" */, ...)` -> `PUT /v1/claims/{id}/prices`; response merged into claim data and synced; changes cleared on success. Mandatory list = config list UNION position / sparePartNumber / type / quantity (`withClaimValidateMandatoryFields`). Errors show backend detail + params via `getApiErrorMessage`.
 - Request approval enabled only when `arePricesValidatedRef.current && !hasClaimChangesRef.current` (refs, not state — avoids stale render).
 - Adding a row / special materials sets `hasClaimChangesRef = true`, `arePricesValidatedRef = false`.
 - Row deletion allowed only in edit mode + status `REVISED` (`canDeleteRows`). Status `PENDING` locks material inputs (`isClaimPending`).
-- Row delete / restore from archived: `useClaimMaterialsManager` bumps `rowsChangedVersion` -> `onUpdateClaimPricesAfterRowsChange` -> `PUT /v1/claims/{id}/prices` on the settled rows; invalid form -> silent skip (PR #48).
+- Row delete / restore from archived: `useClaimMaterialsManager` bumps `rowsChangedVersion` -> `onRecalculateClaimPricesAfterRowsChange` -> recalculate with `changes: []` on the settled rows (never the PUT); invalid form -> silent skip (PR #48, #93). Never-saved row delete removes it. Archive sets `ARCHIVED_STATUS`; restore / active load maps ARCHIVED -> PENDING.
 - Each claim row carries its own API material as `sourceMaterial` through load, delete/archive and restore; `buildClaimPayload` reads status/approvedBy from it, never from `claimData.materials[idx]` (PR #48).
-- Row naming hazard: `claims_claimSpareParts#N_*` keeps N after a delete and new rows get max+1, so N != position in `materials[]`. PR #53 mapped rows by rank (`getClaimRowMaterialIndex` in `ClaimSparePartsRow.utils.ts`) and synced `onAddRow` by area prefix; commit 814a90e (2026-10-20) restored the `#N` lookup, so the "new row locked after delete" bug is back. `syncMaterialsWithForm` and claim validate paths also use `#i`. Confirm intent before touching.
-- "Add row" type: code currently uses `WARRANTY` (814a90e); PR #53 used the claim's `currentJobType` (Radmila's ask, 2026-10-16). Explosion-drawing rows default to `WARRANTY`.
+- Row naming: `claims_claimSpareParts#N_*` keeps N after a delete and new rows get max+1, so N != index in `materials[]`. Map rows by rank (`getClaimRowMaterialIndex` in `ClaimSparePartsRow.utils.ts`) and by each area's own prefix (`rowPrefixes[i]`), never by `#i`.
+- "Add row" type: `resolveClaimRowType` = claim jobType, else diagnostic jobType, else `WARRANTY`, else first enabled option; candidates the type dropdown does not offer are skipped. Explosion-drawing / product-detail rows default to `WARRANTY`.
+- REVISED claims cannot add new FR / PC rows (temporary, `claimPositionRestrictions.ts`): positions shown disabled; existing FR / PC rows keep their value with qty locked (PR #115-#117).
 - Claim summary discount/total callbacks are no-ops; claim summary is read-only.
-- Statuses: `PENDING`, `REVISED`, `APPROVED`, `REJECTED`.
+- Statuses: `PENDING`, `REVISED`, `APPROVED`, `REJECTED`; backend `null` -> `PENDING` badge (shared `resolveRowStatus`).
+- No FR / PC price-range logic on claims; claim row price fields stay disabled.
 
 ## Tests
 

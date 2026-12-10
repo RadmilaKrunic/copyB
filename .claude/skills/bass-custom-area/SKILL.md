@@ -72,18 +72,19 @@ export default NotesTimelineArea;
 
 ### 2. Add Routing in CustomAreasMapper
 
-File: `src/components/generics/Area/CustomAreasMapper.tsx`. It is an `if` chain on `area.name.includes(...)`; first match wins, so put a specific name (e.g. `claimNotesList`) before the generic one (`notesList`).
+File: `src/components/generics/Area/CustomAreasMapper.tsx`. It is an ordered `CUSTOM_AREA_MATCHERS` array of `{ matches, render }`; `getCustomArea` returns the first match, so put a specific name (e.g. `claimNotesList`) before the generic one (`notesList`).
 
 ```tsx
-export const getCustomArea = (area: Area) => {
-  // ...existing checks: accessory, claimDocumentList, documentList, claimNotesList, notesList,
-  // claimArchivedSpareParts, claimSpareParts, diagnosticsSpareParts, claimDiagnosticsSummary,
-  // diagnosticsSummary, archivedSpareParts, AscReimbursementArea
-  if (area.name.includes("notesTimeline")) {
-    return <NotesTimelineArea area={area} />; // NEW
-  }
-  return null; // default GenericArea rendering
-};
+const CUSTOM_AREA_MATCHERS: CustomAreaMatcher[] = [
+  // ...existing matchers (accessory, document/notes lists, spare parts, summaries, ASC areas)
+  {
+    matches: (area) => area.name.includes("notesTimeline"),
+    render: (area) => <NotesTimelineArea area={area} />, // NEW
+  },
+];
+
+export const getCustomArea = (area: Area) =>
+  CUSTOM_AREA_MATCHERS.find((matcher) => matcher.matches(area))?.render(area) ?? null;
 ```
 
 ### 3. Add Area to Form Metadata

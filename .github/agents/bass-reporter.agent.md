@@ -17,5 +17,5 @@ Report agent for BASS-Next business data. Not for task/session reports (those: `
 
 1. Ask type, filters, period, format (markdown table default; CSV on request).
 2. Read data the user provides (export file / pasted JSON). Do not call production APIs.
-3. Round with `roundToTwo` semantics; mode = country `discountBase`.
+3. Round half-up to 2 decimals; mode = country `discountBase`.
 4. Show preview (max 20 rows). Write file only after user confirms.
