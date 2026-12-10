@@ -75,12 +75,9 @@ function FreightPackagingFields({ area }: Readonly<{ area: Area }>) {
     }));
   };
 
+  // Edit mode stays open until the save passes validation: AscOverview closes it then,
+  // so a blocked save keeps the edited values cancelable.
   const saveEditing = () => {
-    setFreightPackagingEditState?.((previous) => ({
-      ...previous,
-      [editKey]: false,
-      editValues: { ...previous.editValues, [editKey]: undefined },
-    }));
     const helpers: ActionCallbackHelpers = {
       setFieldValue: (field, value) => setFieldValue(field, value),
       setErrors: (errors) => setErrors(errors as FormikErrors<Record<string, unknown>>),

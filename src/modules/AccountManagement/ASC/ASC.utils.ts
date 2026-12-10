@@ -11,6 +11,7 @@ import {
   RepairCosts,
 } from "../../../api/services/laborCost/laborCost";
 import Section from "../../../components/generics/Section/GenericSection.types";
+import { getAllFieldsFromSection } from "../../../components/generics/utils";
 import type { LaborExchangeRow } from "./AscLaborRulesExchangeArea/AscLaborRulesExchangeArea.utils";
 import { LABOR_EXCHANGE_RULES_TO_LEVEL } from "./AscLaborRulesExchangeArea/AscLaborRulesExchangeArea.utils";
 
@@ -462,4 +463,15 @@ export const mapNotifications = (formValues: Record<string, any>) => {
   }
 
   return notifications;
+};
+
+/** First tab (in tab order) that renders one of the given error fields. */
+export const findFirstTabWithErrors = (
+  tabs: Section[],
+  errorFieldNames: string[],
+): Section | undefined => {
+  const errorNames = new Set(errorFieldNames);
+  return tabs.find((tab) =>
+    getAllFieldsFromSection(tab).some((field) => errorNames.has(field.name)),
+  );
 };

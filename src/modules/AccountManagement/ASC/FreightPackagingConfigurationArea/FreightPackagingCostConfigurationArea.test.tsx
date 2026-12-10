@@ -384,7 +384,7 @@ describe("FreightPackagingCostConfigurationArea", () => {
     expect(screen.getByTestId("edit-button-freight-cost-configuration")).toBeInTheDocument();
   });
 
-  it("saves through the ASC update callback with the edited values", async () => {
+  it("saves through the ASC update callback and stays editable until the save passes validation", async () => {
     const user = userEvent.setup();
     const onSaveUpdate = vi.fn();
     renderArea({ formValue: false, onSaveUpdate });
@@ -400,5 +400,6 @@ describe("FreightPackagingCostConfigurationArea", () => {
       expect.objectContaining({ toggleFreightCost: true }),
       expect.objectContaining({ setFieldValue: expect.any(Function) }),
     );
+    expect(screen.getByTestId("cancel-button-freight-cost-configuration")).toBeInTheDocument();
   });
 });

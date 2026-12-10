@@ -32,6 +32,7 @@ export const useActionWithValidation = ({
       formValues: Record<string, unknown>,
       helpers: ValidationActionHelpers,
       onSuccess: () => void | Promise<void>,
+      onValidationFailed?: (errorFieldNames: string[]) => void,
     ) => {
       if (!allFields) return;
 
@@ -53,6 +54,7 @@ export const useActionWithValidation = ({
         );
 
         await helpers.setTouched(touchedFields);
+        onValidationFailed?.(visibleErrors);
         scrollToFirstError(visibleErrors);
         return;
       }

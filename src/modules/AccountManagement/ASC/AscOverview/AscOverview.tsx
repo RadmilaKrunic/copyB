@@ -49,6 +49,7 @@ import {
   updatePackagingSections,
   FREIGHT_RULE_DEFAULT,
   PACKAGING_RULE_DEFAULT,
+  findFirstTabWithErrors,
 } from "../ASC.utils";
 import {
   FreightPackagingEditState,
@@ -84,6 +85,12 @@ const ASC_SECTION_BY_TAB: Readonly<Record<string, AscSection>> = {
   boschInternalConfiguration: AscSection.BOSCH_INTERNAL_CONFIGURATION,
   reimbursement: AscSection.REIMBURSEMENT,
 };
+
+// Sections with their own edit/save controls instead of the section pencil.
+const SECTIONS_WITH_OWN_EDIT: ReadonlySet<string> = new Set([
+  "internalLaborConfiguration",
+  "freightAndPackagingConfiguration",
+]);
 
 function AscOverview() {
   const { t } = useTranslation("translation", { keyPrefix: "app" });
@@ -254,13 +261,16 @@ function AscOverview() {
     [allFields, setAllFields],
   );
 
-  const enableEditSection = (sectionName: string) => {
-    const section = ascOverviewForm?.sections.find((section) => section.name === sectionName);
-    if (section) {
-      section.isDisabled = false;
-      toggleFieldDisabledState(section);
-    }
-  };
+  const enableEditSection = useCallback(
+    (sectionName: string) => {
+      const section = ascOverviewForm?.sections.find((section) => section.name === sectionName);
+      if (section) {
+        section.isDisabled = false;
+        toggleFieldDisabledState(section);
+      }
+    },
+    [ascOverviewForm, toggleFieldDisabledState],
+  );
 
   const mapValuesToFormFields = useCallback((asc: ServiceCenter): Record<string, unknown> => {
     const formFieldValues: Record<string, unknown> = {
@@ -510,15 +520,37 @@ function AscOverview() {
 
   const onSettledSaveUpdate = useCallback(() => {
     const section = ascOverviewForm?.sections.find((section) => section.name === selectedTab);
-    if (
-      section &&
-      section.name != "internalLaborConfiguration" &&
-      section.name != "freightAndPackagingConfiguration"
-    ) {
+    if (section && !SECTIONS_WITH_OWN_EDIT.has(section.name)) {
       section.isDisabled = true;
       toggleFieldDisabledState(section);
     }
   }, [ascOverviewForm, selectedTab, toggleFieldDisabledState]);
+
+  // Save blocked by validation: errors may sit on another tab (e.g. address fields
+  // that became mandatory for the country), so say so and open that tab for editing.
+  const onSaveValidationFailed = useCallback(
+    (errorFieldNames: string[]) => {
+      const tabWithErrors = findFirstTabWithErrors(tabs, errorFieldNames);
+      if (!tabWithErrors) {
+        setMessages([{ type: "error", text: t("ascSaveMissingData") }]);
+        return;
+      }
+      setSelectedTab(tabWithErrors.name);
+      const configSection = ascOverviewForm?.sections.find(
+        (section) => section.name === tabWithErrors.name,
+      );
+      if (configSection?.isDisabled && !SECTIONS_WITH_OWN_EDIT.has(configSection.name)) {
+        enableEditSection(configSection.name);
+      }
+      setMessages([
+        {
+          type: "error",
+          text: t("ascSaveMissingDataOnTab", { tab: t(tabWithErrors.label) }),
+        },
+      ]);
+    },
+    [tabs, ascOverviewForm, enableEditSection, setMessages, t],
+  );
 
   const onSaveUpdate = useCallback(
     (
@@ -533,16 +565,30 @@ function AscOverview() {
         overrideExchangeDataByRule,
         overrideRepairDataByRule,
       );
-      handleActionWithValidation("save", formValues, { setErrors, setTouched }, () => {
-        mutate(
-          { serviceCenter: { ...apiValues } },
-          {
-            onSettled: onSettledSaveUpdate,
-          },
-        );
-      });
+      handleActionWithValidation(
+        "save",
+        formValues,
+        { setErrors, setTouched },
+        () => {
+          setFreightPackagingEditState({ freight: false, packaging: false });
+          mutate(
+            { serviceCenter: { ...apiValues } },
+            {
+              onSettled: onSettledSaveUpdate,
+            },
+          );
+        },
+        onSaveValidationFailed,
+      );
     },
-    [asc, mapToAPIValues, handleActionWithValidation, mutate, onSettledSaveUpdate],
+    [
+      asc,
+      mapToAPIValues,
+      handleActionWithValidation,
+      mutate,
+      onSettledSaveUpdate,
+      onSaveValidationFailed,
+    ],
   );
 
   const handleAscOverviewAction = useCallback(

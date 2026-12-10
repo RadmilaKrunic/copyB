@@ -13,10 +13,71 @@ import {
   updateFreightSections,
   updatePackagingSections,
   shouldShowSpecialMaterialsConfiguration,
+  findFirstTabWithErrors,
 } from "./ASC.utils";
 import { ServiceCenter } from "../../../api/services/serviceCenters/serviceCenters.types";
+import type Section from "../../../components/generics/Section/GenericSection.types";
+import type Field from "../../../components/generics/Field/GenericField.types";
+
+const makeTabField = (name: string, overrides: Partial<Field> = {}): Field => ({
+  name,
+  label: name,
+  type: "text",
+  ...overrides,
+});
+
+const makeTab = (name: string, fields: Field[]): Section => ({
+  name,
+  label: name,
+  isHidden: false,
+  dependFieldCondition: "AND",
+  position: 0,
+  areas: [
+    {
+      name: `${name}Area`,
+      label: "",
+      position: 0,
+      fields,
+      dependFieldCondition: "AND",
+      dependentFields: [],
+      actions: null,
+      isSubArea: false,
+    },
+  ],
+  actions: null,
+  isSubSection: false,
+  isAccordion: false,
+  isTab: true,
+});
 
 describe("ASC.utils", () => {
+  describe("findFirstTabWithErrors", () => {
+    const tabs = [
+      makeTab("generalInfo", [makeTabField("name"), makeTabField("streetName")]),
+      makeTab("banking", [makeTabField("bankName")]),
+      makeTab("freightAndPackagingConfiguration", [makeTabField("toggleFreightCost")]),
+    ];
+
+    it("returns the first tab in tab order that holds an error field", () => {
+      expect(findFirstTabWithErrors(tabs, ["toggleFreightCost", "streetName"])?.name).toBe(
+        "generalInfo",
+      );
+      expect(findFirstTabWithErrors(tabs, ["bankName"])?.name).toBe("banking");
+    });
+
+    it("returns undefined when no tab holds an error field", () => {
+      expect(findFirstTabWithErrors(tabs, ["unknownField"])).toBeUndefined();
+      expect(findFirstTabWithErrors(tabs, [])).toBeUndefined();
+    });
+
+    it("skips info icon fields, which are never validated", () => {
+      const infoTab = makeTab("notifications", [
+        makeTabField("notificationsInfoText", { type: "infoIcon" }),
+      ]);
+      expect(findFirstTabWithErrors([infoTab], ["notificationsInfoText"])).toBeUndefined();
+    });
+  });
+
   describe("shouldShowSpecialMaterialsConfiguration", () => {
     it("hides the section only when special materials are explicitly disallowed", () => {
       expect(shouldShowSpecialMaterialsConfiguration(false)).toBe(false);
