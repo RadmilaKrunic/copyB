@@ -167,7 +167,15 @@ describe("GenericField", () => {
 - `undefined as X | undefined` in `vi.hoisted` state: use an identity `typed<T>(v: T): T` helper.
 - Prefer `.at(-1)` over `[length - 1]` (S7755).
 - Fixtures use real UIConfiguration field names (`fieldMapping.originalName` = field name; only summary fields end in `Material`).
+- Dropdown options in fixtures include `name` (frok `GenericOptionProps` requires it).
+- Typed `vi.hoisted` mocks (e.g. JobOverview `diagnosticDataMock`) declare every key tests assign; widen the type, never cast. Fixture builders return the target type, so no `as X` at call sites; no trailing `undefined` args (S4623).
+- Similar cases -> one typed table: `it.each<{ label: string; value: number }>([...])("$label", ...)` (PR #122). `$field` titles quote string values.
 - Some test files are CRLF (`JobOverview.test.tsx`, `GenericField.test.tsx`); keep line endings when editing.
+
+## Running
+
+- `npm run test -- --run <file>`; full run with `--dir src` (repo-root `memories/` holds a stale copy of `src` with its own tests).
+- Cloud sessions cannot install the private `@bosch` feed; single files run via a public-registry subset install. `CreateJob.test.tsx` fails there (frok stub lacks `Dialog`); same on main.
 
 ## Critical Rules
 

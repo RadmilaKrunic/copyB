@@ -181,26 +181,25 @@ Wildcard value (`"-"`): any non-empty value satisfies the dependency:
 
 ## Custom Areas
 
-`CustomAreasMapper.tsx` routes by area name for non-standard rendering:
+`CustomAreasMapper.tsx`: ordered `CUSTOM_AREA_MATCHERS` (`area.name.includes(...)`, first match wins; specific names before generic ones). Main entries:
 
-| Area name               | Component         | Notes                                                         |
-| ----------------------- | ----------------- | ------------------------------------------------------------- |
-| `accessory`             | `AccessoryArea`   | Editable accessory rows in create mode; disabled in view mode |
-| `documentList`          | `DocumentTabArea` | File upload + document list with modal preview                |
-| `notesList`             | `NotesList`       | Notes thread display/input                                    |
-| `diagnosticsSpareParts` | `SparePartsArea`  | Dynamic spare-part rows                                       |
-| `diagnosticsSummary`    | `SummaryArea`     | Aggregated price totals                                       |
+| Area name contains                                    | Component                                     |
+| ----------------------------------------------------- | --------------------------------------------- |
+| `accessory`                                           | `AccessoryArea` (editable only on create)     |
+| `claimDocumentList` / `documentList`                  | `DocumentTabArea`                             |
+| `claimNotesList` / `notesList`                        | `NotesList`                                   |
+| `claimArchivedSpareParts` / `claimSpareParts`         | `ClaimArchivedSparePartsArea` / `ClaimSparePartsArea` |
+| `diagnosticsSpareParts` / `archivedSpareParts`        | `SparePartsArea` / `ArchivedSparePartsArea`   |
+| `claimDiagnosticsSummary` / `diagnosticsSummary`      | `ClaimSummaryArea` / `SummaryArea`            |
+| ASC: `AscReimbursementArea`, `laborRules*`, freight/packaging, `specialMaterials*` | ASC config areas |
 
-Returns `null` for unrecognized names → default `GenericArea` rendering applies.
+No match -> `null` -> default `GenericArea` rendering.
 
 ## UIConfiguration Loading
 
 **Production**: Forms fetched from `/v1/countries/{countryCode}/ui-configuration` and cached in React Query under `["UIConfiguration", countryCode]`.
 
-**Development**: Static forms exported from `src/components/generics/Form/GenericForm.data.ts`:
-
-1. `createJobForm` — used by `CreateJob` and `edit-order/:orderId`
-2. `jobOverview` — used by `JobOverview` (`/job-overview/:jobId`)
+**Development** (`import.meta.env.DEV`): `data/data<CC>.json` (CN, TR, ZA); missing file -> API. See `bass-uiconfiguration-local` skill. `GenericForm.data.ts` is only a static reference.
 
 ## GenericFormContext
 
@@ -220,8 +219,14 @@ interface GenericFormContextType {
   onAreaValueChange?: (areaName: string, formValues?: Record<string, unknown>) => void;
   autocompleteValidation?: RefObject<Record<string, boolean>>;
   sparePartNotBelongsToTool?: RefObject<Record<string, boolean>>;
+  disabledFields?: RefObject<Record<string, boolean>>; // shown disabled state, written by GenericField, read by validator
+  fieldValueRanges?: RefObject<Record<string, FieldValueRange>>; // runtime min/max (FR/PC price range)
+  resolveDefaultQuantities?: ResolveDefaultQuantities; // protected-row default qty (job & claim)
+  allowedPositions?: AllowedPosition[]; // claim rows; unset -> DiagnosticsContext positions
+  isSubmitting?: boolean; // locks attachment upload/delete only
   warrantyPanelInfo?: WarrantyPanelInfo;
   isRepairAnswerLocked?: boolean;
+  // + ASC config state (selected labor/freight/packaging rules, edit state, cost tables)
 }
 ```
 

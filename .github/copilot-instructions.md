@@ -16,7 +16,8 @@ Workflow switches (reports, Jira, Confluence, Azure DevOps, Sonar, base branch) 
 - Read `.github/ai-workflow.yml` once per task; do not re-read unchanged files.
 - Load only the skill that matches the task (table below). Never load all skills.
 - Search (`grep`/symbol search) before reading; read whole functions, not whole files over 500 lines.
-- Large files, read by symbol, never in full: `JobOverview.tsx` (~2.4k lines), `useDiagnosticsManager.ts` (~1.8k), `ClaimOverview.tsx` (~1.2k), `GenericField.tsx` (~0.9k), `generics/utils.ts` (~0.8k), `useClaimMaterialsManager.ts` (~0.8k).
+- Large files, read by symbol, never in full: `JobOverview.tsx` (~2.8k lines), `useDiagnosticsManager.ts` (~2.1k), `ClaimOverview.tsx` (~1.7k), `GenericField.tsx` (~1.2k), `useClaimMaterialsManager.ts` (~0.9k), `generics/utils.ts` (~0.9k).
+- `memories/` (repo root) is not source: Copilot memory notes + a stale copy of `src/`. Never edit, search or import it; run Vitest with `--dir src`.
 - Report only when `reporting.enabled: true` (see `bass-reporting` skill). Default: no report.
 
 ## Project
@@ -41,11 +42,23 @@ Stack: React Query 5 (server state), Formik (form state), React Router 7, `@bosc
 - Styling: SCSS per component; `@/styles/variables.scss` auto-injected; BEM-like class names.
 - TS: interfaces for object shapes; `unknown` + guards for dynamic values. Aliases: `@/` and bare `components/`, `modules/`, `hooks/`, `api/`, `utils/`, `types/`.
 
+## Type & Sonar gate (every change)
+
+`npm run typecheck` and SonarQube use the non-strict root `tsconfig.json`; VS Code uses strict `tsconfig.app.json` / `tsconfig.test.json`. Code must pass both.
+
+- No `as X` casts or non-null `!` that only satisfy one config (S4325 under root, error under strict). Widen the declared type (e.g. `string | null | undefined` when the backend can send null), use typed fixture builders, or the test helpers `defined()` / `typed<T>()`.
+- No redundant trailing `undefined` argument (S4623).
+- S6606 (`??` for ternaries): skip it where null and undefined differ (row status: null -> PENDING, undefined -> keep); use an explicit helper.
+- Compare `Promise | null` refs with `!== null`, not truthiness (S6544 under root).
+- Cognitive complexity (S3776) max 15: keep big functions <= ~12 by extracting module-level helpers; leave headroom for the next edit.
+- Never `String(unknown)` (S6551); narrow first.
+- Tests: dropdown options include `name` (frok `GenericOptionProps`); typed `vi.hoisted` mocks declare every key tests assign (widen, never cast); give `Record<string, unknown>` responses a real type before reading fields; group similar cases in typed `it.each<Case>([...])`.
+
 ## Commands
 
 ```bash
 npm run dev | build | build:dev | build:qa | build:prod
-npm run test -- --run <file>   # single file, no watch
+npm run test -- --run <file>   # single file, no watch (add --dir src for a full run)
 npm run test:cov               # coverage
 npm run lint | typecheck
 npm run commit                 # Commitizen, REQUIRED
