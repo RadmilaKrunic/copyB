@@ -56,6 +56,35 @@ describe("useActionWithValidation", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
+  it("reports the visible error fields to onValidationFailed", async () => {
+    vi.mocked(getVisibleFieldsWithErrors).mockReturnValue(["field1"]);
+    const params = {
+      ...baseParams,
+      validateByAction: vi.fn().mockReturnValue({ field1: "required" }),
+    };
+    const onSuccess = vi.fn();
+    const onValidationFailed = vi.fn();
+    const { result } = renderHook(() => useActionWithValidation(params));
+    await act(async () => {
+      await result.current("save", {}, makeHelpers(), onSuccess, onValidationFailed);
+    });
+    expect(onValidationFailed).toHaveBeenCalledWith(["field1"]);
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it("does not call onValidationFailed when validation passes", async () => {
+    vi.mocked(getVisibleFieldsWithErrors).mockReturnValue([]);
+    const params = { ...baseParams, validateByAction: vi.fn().mockReturnValue({}) };
+    const onSuccess = vi.fn();
+    const onValidationFailed = vi.fn();
+    const { result } = renderHook(() => useActionWithValidation(params));
+    await act(async () => {
+      await result.current("save", {}, makeHelpers(), onSuccess, onValidationFailed);
+    });
+    expect(onValidationFailed).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalled();
+  });
+
   it("returns early when allFields is null", async () => {
     const params = { ...baseParams, allFields: null };
     const onSuccess = vi.fn();

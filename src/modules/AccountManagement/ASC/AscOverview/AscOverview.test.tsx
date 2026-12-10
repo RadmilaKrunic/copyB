@@ -3,6 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { GenericFormContext } from "components/generics/Form/GenericForm.context";
 
+interface TestSection {
+  name: string;
+  label?: string;
+  position?: number;
+  isDisabled?: boolean;
+  areas?: { fields: { name: string }[] }[];
+}
+
 const {
   useQueryClientMock,
   useQueryMock,
@@ -110,10 +118,14 @@ const {
         parentNotificationEmail: false,
         parentNotificationSMS: false,
       } as Record<string, unknown>,
-      sections: [{ name: "generalInfo", areas: [{ fields: [] }], isDisabled: true }],
+      sections: Array.of<TestSection>({
+        name: "generalInfo",
+        areas: [{ fields: [] }],
+        isDisabled: true,
+      }),
       allFields: [{ name: "name" }],
       mandatoryFields: { save: { fieldList: ["name"] } },
-      tabs: [{ name: "generalInfo", label: "generalInfo", position: 0 }],
+      tabs: Array.of<TestSection>({ name: "generalInfo", label: "generalInfo", position: 0 }),
       isInitialized: true,
     },
   },
@@ -829,5 +841,91 @@ describe("AscOverview", () => {
     expect(payload.serviceCenter).not.toHaveProperty("state");
     expect(payload.serviceCenter).not.toHaveProperty("streetName");
     expect(payload.serviceCenter).not.toHaveProperty("city");
+  });
+
+  describe("when save validation fails", () => {
+    const ADDRESS_TABS = [
+      {
+        name: "generalInfo",
+        label: "generalInfoLabel",
+        position: 0,
+        isDisabled: true,
+        areas: [{ fields: [{ name: "name" }, { name: "streetName" }] }],
+      },
+      {
+        name: "freightAndPackagingConfiguration",
+        label: "freightAndPackagingLabel",
+        position: 1,
+        areas: [{ fields: [{ name: "toggleFreightCost" }] }],
+      },
+    ];
+
+    const failValidationWith = (errorFieldNames: string[]) => {
+      useActionWithValidationMock.mockReturnValue(
+        (
+          actionName: string,
+          formValues: Record<string, unknown>,
+          helpers: Record<string, unknown>,
+          _onSuccess: () => void,
+          onValidationFailed?: (fieldNames: string[]) => void,
+        ) => {
+          actionWithValidationRunnerMock(actionName, formValues, helpers);
+          onValidationFailed?.(errorFieldNames);
+        },
+      );
+    };
+
+    beforeEach(() => {
+      formInitStateRef.current = {
+        ...formInitStateRef.current,
+        sections: ADDRESS_TABS,
+        tabs: ADDRESS_TABS,
+      };
+      useLocationMock.mockReturnValue({ hash: "#freightAndPackagingConfiguration" });
+      queryStateRef.current = {
+        isLoading: false,
+        data: {
+          ascId: "ASC-1",
+          name: "Current ASC",
+          isActive: true,
+          address: {},
+          laborCostMethod: MINIMAL_LABOR_COST_METHOD,
+        },
+      };
+    });
+
+    it("opens the first tab with errors for editing and shows a general error", async () => {
+      failValidationWith(["streetName"]);
+      render(<AscOverview />);
+      expect(screen.getByTestId("section-freightAndPackagingConfiguration")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("trigger-save"));
+
+      expect(await screen.findByTestId("section-generalInfo")).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("section-freightAndPackagingConfiguration"),
+      ).not.toBeInTheDocument();
+      expect(toggleSectionFieldsDisabledMock).toHaveBeenCalled();
+      expect(setMessagesMock).toHaveBeenCalledWith([
+        { type: "error", text: "ascSaveMissingDataOnTab" },
+      ]);
+      expect(mutateMock).not.toHaveBeenCalled();
+    });
+
+    it("shows a general error and stays on the tab when no tab holds the errors", async () => {
+      failValidationWith(["unknownField"]);
+      render(<AscOverview />);
+
+      fireEvent.click(screen.getByTestId("trigger-save"));
+
+      await waitFor(() =>
+        expect(setMessagesMock).toHaveBeenCalledWith([
+          { type: "error", text: "ascSaveMissingData" },
+        ]),
+      );
+      expect(screen.getByTestId("section-freightAndPackagingConfiguration")).toBeInTheDocument();
+      expect(toggleSectionFieldsDisabledMock).not.toHaveBeenCalled();
+      expect(mutateMock).not.toHaveBeenCalled();
+    });
   });
 });

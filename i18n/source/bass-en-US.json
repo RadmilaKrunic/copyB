@@ -1035,6 +1035,8 @@
     "rejectionCause": "Rejection cause",
     "dataUpdatedSuccessfully": "Data updated successfully",
     "failedToUpdateData": "Failed to update data",
+    "ascSaveMissingDataOnTab": "Changes were not saved. Please fill in the missing or invalid fields on the {{tab}} tab.",
+    "ascSaveMissingData": "Changes were not saved. Please fill in the missing or invalid fields.",
     "defaultCountry": "Default country",
     "ASC": "ASC",
     "failedToCreateAsc": "Failed to create ASC",
