@@ -796,6 +796,8 @@ export const syncMaterialsWithForm = (
   options: SyncMaterialsWithFormOptions = {},
 ) => {
   const syncedMaterials = materials.map((materialItem, index) => {
+    const quantityValue = formValues[`${prefix}${index}_quantity`];
+    const quantity = Number(quantityValue);
     const synced = {
       ...materialItem,
       description:
@@ -806,7 +808,13 @@ export const syncMaterialsWithForm = (
       partNumber:
         (formValues[`${prefix}${index}_sparePartNumber`] as string) ?? materialItem.partNumber,
       position: (formValues[`${prefix}${index}_position`] as string) ?? materialItem.position,
-      quantity: Number(formValues[`${prefix}${index}_quantity`]) || materialItem.quantity,
+      quantity:
+        materialItem.position === "SM" &&
+        quantityValue !== "" &&
+        quantityValue != null &&
+        Number.isFinite(quantity)
+          ? quantity
+          : quantity || materialItem.quantity,
       tax: Number(formValues[`${prefix}${index}_tax`]) || materialItem.tax,
       netAmount: Number(formValues[`${prefix}${index}_netAmount`]) || materialItem.netAmount,
       type: (formValues[`${prefix}${index}_type`] as string) ?? materialItem.type,

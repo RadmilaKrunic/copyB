@@ -130,6 +130,7 @@ export interface ServiceCenter {
   laPriceChargeable: number;
   frPriceChargeable: number;
   pkPriceChargeable: number;
+  isSpecialMaterialsAllowed: boolean;
 }
 
 export interface DraftServiceCenter {
@@ -192,6 +193,7 @@ export interface DraftServiceCenter {
     laborCostMethod: LaborCostMethod;
     freightCostDetails?: FreightPackagingCostDetails;
     packagingCostDetails?: FreightPackagingCostDetails;
+    isSpecialMaterialsAllowed: boolean;
   };
   firstUser: {
     userId: string;

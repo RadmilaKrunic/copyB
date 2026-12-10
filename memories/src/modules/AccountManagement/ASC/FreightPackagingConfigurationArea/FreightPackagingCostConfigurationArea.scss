@@ -1,0 +1,18 @@
+.freight-packaging-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.freight-packaging-cost-configuration-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  margin-top: 1rem;
+}
+
+.freight-packaging-action-button {
+  width: 100%;
+}

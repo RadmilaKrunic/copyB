@@ -1,4 +1,11 @@
-export const DOCUMENT_TYPES = ["INVOICE", "PRODUCT_PHOTO", "WARRANTY_CERTIFICATE", "OTHERS"];
+export const DOCUMENT_TYPES = [
+  "INVOICE",
+  "PRODUCT_PHOTO",
+  "WARRANTY_CERTIFICATE",
+  "FREIGHT_COST_INVOICE",
+  "DISPLAYED_TOOL_APPROVAL",
+  "OTHERS",
+];
 
 export function isDocumentTypeDeletable(value: string): boolean {
   if (!value) {

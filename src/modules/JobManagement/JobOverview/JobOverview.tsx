@@ -1345,12 +1345,13 @@ export default function JobOverview() {
       const jobType = (formValuesRef.current?.jobType as string) || "";
       addMaterialsToForm(
         materials.map((m) => ({
-          position: "SP",
+          position: "SM",
           partNumber: m.partNumber,
-          description: m.partName,
-          type: jobType,
+          description: [m.partName.trim(), m.unitOfMeasurement?.trim()].filter(Boolean).join(" "),
+          type: m.possibleJobTypes.includes(jobType) ? jobType : m.possibleJobTypes[0],
+          possibleJobTypes: m.possibleJobTypes,
           quantity: 1,
-          unitPrice: m.unitPrice,
+          unitPrice: m.unitPrice.l1,
           origin: "specialMaterial" as const,
         })),
       );
@@ -1618,7 +1619,11 @@ export default function JobOverview() {
             let partNumber = m.partNumber as string | undefined;
             partNumber = partNumber?.replaceAll(/[^a-zA-Z0-9]/g, "");
             return {
-              material: { ...m, partNumber },
+              material: {
+                ...m,
+                partNumber,
+                ...(m.position === "SM" ? { quantity: Number(m.quantity) } : {}),
+              },
               sortOrder: Number.isFinite(order) && order > 0 ? order : index + 1,
               index,
             };
@@ -2752,10 +2757,15 @@ export default function JobOverview() {
       )}
       <AddSpecialMaterialModal
         jobId={jobId}
+        countryCode={jobCountryCode}
         isOpen={showAddSpecialMaterialModal}
         setIsOpen={setShowAddSpecialMaterialModal}
         onAddMaterials={handleAddSpecialMaterials}
         existingPartNumbers={existingPartNumbersForModal}
+        existingRows={materials}
+        jobType={
+          typeof formValuesRef.current.jobType === "string" ? formValuesRef.current.jobType : ""
+        }
       />
     </div>
   );

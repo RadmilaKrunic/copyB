@@ -8,6 +8,19 @@ import { GenericFormContext } from "components/generics/Form/GenericForm.context
 import { DiagnosticsContext } from "modules/JobManagement/JobOverview/DiagnosticsContext";
 import { MessagesContext } from "contexts/messagescontext";
 
+interface FormField {
+  name: string;
+  subtype: string;
+}
+
+interface FormArea {
+  fields: FormField[];
+}
+
+interface FormTab {
+  areas: FormArea[];
+}
+
 // ---------------------------------------------------------------------------
 // Shared, mutable test state. Everything the mocked collaborators return is
 // driven from here so individual tests can shape the claim, tabs and manager.
@@ -220,7 +233,8 @@ vi.mock("hooks/useSectionEditing", () => ({
 vi.mock("hooks/useClaimDecisionPermissions", () => ({
   useClaimDecisionPermissions: () => h.claimDecisionPermissions,
 }));
-vi.mock("hooks/useDiagnosticsManager", () => ({
+vi.mock("hooks/useDiagnosticsManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("hooks/useDiagnosticsManager")>()),
   useDiagnosticsManager: (args: unknown) => h.useDiagnosticsManager(args),
   hasWarrantyOrProServiceItems: (...args: unknown[]) => h.hasWarrantyOrProServiceItems(...args),
 }));
@@ -346,7 +360,22 @@ vi.mock(
         data-open={String(isOpen)}
         data-existing={[...existingPartNumbers].join(",")}
       >
-        <button type="button" onClick={() => onAddMaterials([{ partNumber: "SM-1" }])}>
+        <button
+          type="button"
+          onClick={() =>
+            onAddMaterials([
+              {
+                id: "SM-ID-1",
+                partNumber: "SM-1",
+                partName: "Grease",
+                possibleJobTypes: ["WARRANTY"],
+                unitOfMeasurement: null,
+                unitPrice: { l1: 5, l2: 10, l3: 15 },
+                hsnCode: "1",
+              },
+            ])
+          }
+        >
           confirm-special-materials
         </button>
       </div>
@@ -1234,7 +1263,7 @@ describe("ClaimOverview onRecalculatePrices field action", () => {
     act(() => h.recalculatePricesOptions.onSuccess(response));
 
     expect(h.setQueryData).toHaveBeenCalledWith(["claim", "C-1"], expect.any(Function));
-    const updater = h.setQueryData.mock.calls.at(-1)[1];
+    const updater = h.setQueryData.mock.calls.at(-1)![1];
     const updated = updater({ id: "C-1", jobId: "J-1", materials: [] });
     expect(updated).toEqual({
       id: "C-1",
@@ -1367,7 +1396,14 @@ describe("ClaimOverview special materials", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "confirm-special-materials" }));
 
-    expect(h.mgr.onAddMaterials).toHaveBeenCalledWith([{ partNumber: "SM-1" }]);
+    expect(h.mgr.onAddMaterials).toHaveBeenCalledWith([
+      {
+        partNumber: "SM-1",
+        description: "Grease",
+        unitPrice: null,
+        origin: "specialMaterial",
+      },
+    ]);
     expect(h.captured.generic.actionCallbacks.enableRequestApproval()).toBe(false);
   });
 });
@@ -1689,16 +1725,56 @@ describe("ClaimOverview request approval", () => {
     await waitFor(() => expect(h.requestApproval).toHaveBeenCalledTimes(1));
   });
 
-  it("blocks a revised claim with a missing date even without warranty items", async () => {
-    setClaim(makeClaim({ claimStatus: "REVISED", job: { asset: { purchaseDate: " " } } }));
-    renderClaim();
+  it.each(["COMMERCIAL_GOODWILL", "CHARGEABLE"] as const)(
+    "allows a revised %s claim without a purchase date despite historical warranty rows",
+    async (jobType: "COMMERCIAL_GOODWILL" | "CHARGEABLE") => {
+      const { hasWarrantyOrProServiceItems } = await vi.importActual<
+        typeof import("hooks/useDiagnosticsManager")
+      >("hooks/useDiagnosticsManager");
+      h.hasWarrantyOrProServiceItems.mockImplementation(hasWarrantyOrProServiceItems);
+      h.formInit.initialFormValues = {
+        a0_diagnosticType: jobType,
+        a1_diagnosticType: jobType,
+        arch_diagnosticType: "WARRANTY",
+        historical_type: "SERVICE_OFFERING",
+      };
+      h.formInit.allFields = [
+        ...h.formInit.tabs.flatMap((tab: FormTab) =>
+          tab.areas.flatMap((area: FormArea) => area.fields),
+        ),
+        { name: "historical_type", subtype: "diagnosticType" },
+      ];
+      setClaim(makeClaim({ claimStatus: "REVISED", job: { asset: { purchaseDate: "" } } }));
+      renderClaim();
 
-    clickAction("onRequestApproval");
-    expect(await screen.findByTestId("purchase-date-modal")).toBeInTheDocument();
-    expect(h.requestApproval).not.toHaveBeenCalled();
-  });
+      clickAction("onRequestApproval");
+      await waitFor(() => expect(h.requestApproval).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId("purchase-date-modal")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["WARRANTY", "SERVICE_OFFERING"])(
+    "requires a purchase date when a revised claim includes a %s line",
+    async (jobType) => {
+      const { hasWarrantyOrProServiceItems } = await vi.importActual<
+        typeof import("hooks/useDiagnosticsManager")
+      >("hooks/useDiagnosticsManager");
+      h.hasWarrantyOrProServiceItems.mockImplementation(hasWarrantyOrProServiceItems);
+      h.formInit.initialFormValues = {
+        a0_diagnosticType: "COMMERCIAL_GOODWILL",
+        a1_diagnosticType: jobType,
+      };
+      setClaim(makeClaim({ claimStatus: "REVISED", job: { asset: { purchaseDate: " " } } }));
+      renderClaim();
+
+      clickAction("onRequestApproval");
+      expect(await screen.findByTestId("purchase-date-modal")).toBeInTheDocument();
+      expect(h.requestApproval).not.toHaveBeenCalled();
+    },
+  );
 
   it("reports a failed claim refresh and keeps approval blocked", async () => {
+    h.hasWarrantyOrProServiceItems.mockReturnValue(true);
     setClaim(makeClaim({ claimStatus: "REVISED", job: { asset: {} } }));
     h.invalidateQueries.mockRejectedValueOnce(new Error("refresh failed"));
     renderClaim();

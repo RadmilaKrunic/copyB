@@ -1,4 +1,3 @@
-import { Icon } from "@bosch/react-frok";
 import { useEffect, useRef, useContext } from "react";
 import { useFormikContext } from "formik";
 import { useQueryClient } from "@tanstack/react-query";
@@ -6,7 +5,7 @@ import { GenericFormContext } from "@/components/generics/Form/GenericForm.conte
 import "./FreightPackagingCostConfigurationArea.scss";
 import { useTranslation } from "react-i18next";
 import type Area from "@/components/generics/Area/GenericArea.types";
-import GenericField from "@/components/generics/Field/GenericField";
+import ConfigurationToggleRow from "@/components/ui/ConfigurationToggleRow/ConfigurationToggleRow";
 import type { HeaderUserData } from "@/api/services/header/action";
 import type { LaborCostConfigurationResponse } from "@/api/services/laborCost/laborCost";
 import type {
@@ -138,27 +137,13 @@ function FreightPackagingCostConfigurationArea({ area }: Readonly<{ area: Area }
           )}
         </div>
 
-        <div className="freight-packaging-cost-configuration-area">
-          <Icon
-            iconName={area.name === "freightCostConfiguration" ? "van-delivery" : "box-closed"}
-            className="freight-packaging-icon"
-          />
-          <div>
-            <p className="description-title-freight-packaging">
-              {area.name === "freightCostConfiguration"
-                ? t("freightInfoTitle")
-                : t("packagingInfoTitle")}
-            </p>
-            <p className="description-text-freight-packaging">
-              {t("freightPackagingInfoSubtitle")}
-            </p>
-          </div>
-          {toggleField && (
-            <div className="toggle-field-container-freight-packaging">
-              <GenericField field={{ ...toggleField, isDisabled: !isEditing }} />
-            </div>
-          )}
-        </div>
+        <ConfigurationToggleRow
+          iconName={isFreight ? "van-delivery" : "box-closed"}
+          title={t(isFreight ? "freightInfoTitle" : "packagingInfoTitle")}
+          description={t("freightPackagingInfoSubtitle")}
+          toggleField={toggleField}
+          isToggleDisabled={!isEditing}
+        />
       </>
     )
   );

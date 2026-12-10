@@ -56,7 +56,7 @@ describe("getAllASCs", () => {
     mockPost.mockResolvedValueOnce({ data: { content: [{ ascId: "ASC1" }] } });
     const result = await getAllASCs();
     expect(result).toEqual([{ ascId: "ASC1" }]);
-    expect(mockPost).toHaveBeenCalledWith("/v1/service-centers/search?page=0&size=200", {});
+    expect(mockPost).toHaveBeenCalledWith("/v1/service-centers/search?page=0&size=500", {});
   });
 
   it("throws on error", async () => {

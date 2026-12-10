@@ -20,6 +20,10 @@ import { PERMISSIONS } from "utils/Permissions";
 import { useDiagnosticsContext } from "../DiagnosticsContext";
 import { GenericFormContext } from "components/generics/Form/GenericForm.context";
 import type { User } from "types/user.type";
+import { useSpecialMaterials } from "api/services/jobs/hooks";
+import { isSamePartNumber } from "./partNumberUtils";
+
+const EMPTY_JOB_TYPES: string[] = [];
 
 const PROTECTED_POSITIONS = new Set(["LA", "FR", "PC"]);
 
@@ -97,6 +101,8 @@ function SparePartsRow({
     sparePartNotBelongsToTool,
     warrantyPanelInfo,
     isRepairAnswerLocked,
+    fieldValueRanges,
+    autocompleteValidation,
   } = useContext(GenericFormContext);
   const {
     arePricesValidated,
@@ -106,6 +112,8 @@ function SparePartsRow({
     discountBase,
     automaticRows,
     isValidating,
+    materials,
+    defaultParameterJobSource,
   } = useDiagnosticsContext();
   const [isRowCollapsed, setIsRowCollapsed] = useState(arePricesValidated);
 
@@ -133,6 +141,44 @@ function SparePartsRow({
       field.subtype === "diagnosticMaterialId" || field.fieldMapping?.originalName === "materialId",
   );
   const materialId = values[materialIdField?.name || ""] as string | undefined;
+  const isSpecialMaterialRow = positionValue === "SM";
+  const { data: specialMaterials } = useSpecialMaterials(
+    isSpecialMaterialRow
+      ? (defaultParameterJobSource?.countryCode ??
+          queryClient.getQueryData<User>(["user"])?.countryCode ??
+          "")
+      : "",
+  );
+  const possibleJobTypes =
+    specialMaterials?.find((material) => isSamePartNumber(material.partNumber, partNumberValue))
+      ?.possibleJobTypes ??
+    materials.find(
+      (material) =>
+        material.position === "SM" && isSamePartNumber(material.partNumber, partNumberValue),
+    )?.possibleJobTypes ??
+    EMPTY_JOB_TYPES;
+  const quantityField = fields.find((field) => field.subtype === "diagnosticQuantity");
+  const quantityFieldName = quantityField?.name;
+  const quantityMaxValue = quantityField?.maxValue ?? 0;
+  useEffect(() => {
+    const ranges = fieldValueRanges?.current;
+    if (!isSpecialMaterialRow || !ranges || !quantityFieldName) return;
+    ranges[quantityFieldName] = { minValue: 0, maxValue: quantityMaxValue };
+    return () => {
+      delete ranges[quantityFieldName];
+    };
+  }, [fieldValueRanges, isSpecialMaterialRow, quantityFieldName, quantityMaxValue]);
+  useEffect(() => {
+    if (!isSpecialMaterialRow || !partNumberFieldName || !partNumberValue) return;
+    if (autocompleteValidation) autocompleteValidation.current[partNumberFieldName] = true;
+    if (sparePartNotBelongsToTool) sparePartNotBelongsToTool.current[partNumberFieldName] = false;
+  }, [
+    isSpecialMaterialRow,
+    partNumberFieldName,
+    partNumberValue,
+    autocompleteValidation,
+    sparePartNotBelongsToTool,
+  ]);
 
   const isAutomaticRow = PROTECTED_POSITIONS.has(positionValue);
   // FR / PC: unit price and quantity are never edited; the user enters the total amount.
@@ -191,8 +237,8 @@ function SparePartsRow({
     diagnosticQuantity: !canEditQuantity || isTotalEntryRow,
     // The unit price comes from the server on every row; FR / PC users edit the total instead.
     diagnosticUnitPrice: true,
-    diagnosticPartNumber: isAutofilledRow,
-    diagnosticDescription: isAutofilledRow,
+    diagnosticPartNumber: isAutofilledRow || isSpecialMaterialRow,
+    diagnosticDescription: isAutofilledRow || isSpecialMaterialRow,
   };
 
   const PRICE_FIELD_SUBTYPE_TO_EDITABILITY_KEY = {
@@ -201,7 +247,11 @@ function SparePartsRow({
     diagnosticNetAmount: "netAmount",
   } as const;
 
-  const applyFieldPermissions = (field: Field): Field => {
+  const applyFieldPermissions = (originalField: Field): Field => {
+    const field =
+      isSpecialMaterialRow && originalField.subtype === "diagnosticQuantity"
+        ? { ...originalField, minValue: 0 }
+        : originalField;
     if (isRowFullyDisabled) {
       return { ...field, isDisabled: true };
     }
@@ -235,13 +285,18 @@ function SparePartsRow({
     () =>
       fields.map((field) => {
         if (field.subtype !== "diagnosticType" || !field.options?.length) return field;
-        if (!isSparePartTypeRestricted && !isWarrantyIneligible) return field;
+        if (!isSpecialMaterialRow && !isSparePartTypeRestricted && !isWarrantyIneligible)
+          return field;
 
         return {
           ...field,
           options: field.options.map((option) => {
             const optionValue = String(option.value ?? "").toUpperCase();
+            if (isSpecialMaterialRow && !possibleJobTypes.includes(optionValue)) {
+              return { ...option, disabled: true };
+            }
             if (
+              (!isSparePartTypeRestricted && !isWarrantyIneligible) ||
               !TYPE_OPTIONS_DISABLED_FOR_INVALID_SPARE_PART.has(optionValue) ||
               isSparepartExchangeRow
             )
@@ -250,7 +305,14 @@ function SparePartsRow({
           }),
         };
       }),
-    [fields, isSparePartTypeRestricted, isWarrantyIneligible, isSparepartExchangeRow],
+    [
+      fields,
+      isSpecialMaterialRow,
+      possibleJobTypes,
+      isSparePartTypeRestricted,
+      isWarrantyIneligible,
+      isSparepartExchangeRow,
+    ],
   );
 
   const mainFields = fieldsWithTypeOptionsDisabled.filter(
@@ -291,14 +353,25 @@ function SparePartsRow({
 
   const positionFieldsWithDisabledOptions = useMemo(() => {
     return fieldsWithTypeOptionsDisabled.map((field) => {
-      if (field.subtype !== "diagnosticPosition" || !field.options?.length) return field;
+      if (field.subtype !== "diagnosticPosition") return field;
+      const options =
+        isSpecialMaterialRow && !field.options?.some((option) => option.value === "SM")
+          ? [...(field.options ?? []), { value: "SM", name: "SM" }]
+          : (field.options ?? []).filter((option) => isSpecialMaterialRow || option.value !== "SM");
       const positionCounts = buildPositionCounts(allFormFields, field.name, values);
-      const updatedOptions = field.options.map((opt) =>
+      const updatedOptions = options.map((opt) =>
         computePositionOption(opt, positionCounts, allowedPositions, userPermissions),
       );
       return { ...field, options: updatedOptions };
     });
-  }, [fieldsWithTypeOptionsDisabled, allFormFields, values, allowedPositions, userPermissions]);
+  }, [
+    fieldsWithTypeOptionsDisabled,
+    isSpecialMaterialRow,
+    allFormFields,
+    values,
+    allowedPositions,
+    userPermissions,
+  ]);
 
   const isDeletionBlocked = jobStatus ? STATUSES_BLOCKING_DELETION.has(jobStatus) : false;
   const isExchangeAutoRow =

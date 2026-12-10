@@ -279,7 +279,7 @@ describe("hasServerMaterialPrices", () => {
 });
 
 describe("mergeRecalculationChanges", () => {
-  const summaryScope = { positions: ["SP", "PN", "AC"], jobTypes: ["CHARGEABLE"] };
+  const summaryScope = { positions: ["SP", "PN", "AC", "SM"], jobTypes: ["CHARGEABLE"] };
 
   it("keeps only the last change of the same row field", () => {
     let changes: Record<string, unknown>[] = [];
@@ -387,7 +387,7 @@ describe("buildRecalculationChange", () => {
       type: "summaryDiscount",
       lineId: "",
       value: 5,
-      scope: { positions: ["SP", "PN", "AC"], jobTypes: ["CHARGEABLE"] },
+      scope: { positions: ["SP", "PN", "AC", "SM"], jobTypes: ["CHARGEABLE"] },
     });
   });
 });

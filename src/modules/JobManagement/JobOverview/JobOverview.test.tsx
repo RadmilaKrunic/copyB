@@ -2736,27 +2736,54 @@ describe("JobOverview special materials and explosion drawing", () => {
 
   it("opens the modal with existing part numbers and adds selected special materials", () => {
     addSpecialMaterialsAllowedMock.value = true;
-    initialFormValuesMock.value = { jobType: "REPAIR" };
+    initialFormValuesMock.value = { jobType: "WARRANTY" };
     renderWithMessages();
 
     fireEvent.click(screen.getByRole("button", { name: "Add Special" }));
     expect(captured.specialModal?.isOpen).toBe(true);
+    expect(captured.specialModal?.countryCode).toBe("ZA");
     expect(captured.specialModal?.existingPartNumbers).toEqual(new Set(["PN-X"]));
+    expect(captured.specialModal?.existingRows).toEqual(materialsMock.value);
+    expect(captured.specialModal?.jobType).toBe("WARRANTY");
 
     act(() => {
       captured.specialModal?.onAddMaterials([
-        { partNumber: "SM-1", partName: "Special", unitPrice: 12 },
+        {
+          partNumber: "SM-1",
+          partName: "Special",
+          unitOfMeasurement: "0,2 ml",
+          possibleJobTypes: ["CHARGEABLE", "WARRANTY"],
+          unitPrice: { l1: 12, l2: 24, l3: 36 },
+        },
+        {
+          partNumber: "SM-2",
+          partName: "Second",
+          unitOfMeasurement: null,
+          possibleJobTypes: ["CHARGEABLE"],
+          unitPrice: { l1: 15, l2: 30, l3: 45 },
+        },
       ]);
     });
 
     expect(onAddMaterialsMock).toHaveBeenCalledWith([
       {
-        position: "SP",
+        position: "SM",
         partNumber: "SM-1",
-        description: "Special",
-        type: "REPAIR",
+        description: "Special 0,2 ml",
+        type: "WARRANTY",
+        possibleJobTypes: ["CHARGEABLE", "WARRANTY"],
         quantity: 1,
         unitPrice: 12,
+        origin: "specialMaterial",
+      },
+      {
+        position: "SM",
+        partNumber: "SM-2",
+        description: "Second",
+        type: "CHARGEABLE",
+        possibleJobTypes: ["CHARGEABLE"],
+        quantity: 1,
+        unitPrice: 15,
         origin: "specialMaterial",
       },
     ]);
@@ -2765,14 +2792,28 @@ describe("JobOverview special materials and explosion drawing", () => {
     );
   });
 
-  it("defaults material type to empty string when job type is not set", () => {
+  it("defaults to the first allowed material type when job type is not set", () => {
     renderWithMessages();
 
     act(() => {
-      captured.specialModal?.onAddMaterials([{ partNumber: "SM-2", partName: "S2", unitPrice: 1 }]);
+      captured.specialModal?.onAddMaterials([
+        {
+          partNumber: "SM-2",
+          partName: "S2",
+          unitOfMeasurement: "10 ml",
+          possibleJobTypes: ["COMMERCIAL_GOODWILL", "CHARGEABLE"],
+          unitPrice: { l1: 1, l2: 2, l3: 3 },
+        },
+      ]);
     });
 
-    expect(onAddMaterialsMock).toHaveBeenCalledWith([expect.objectContaining({ type: "" })]);
+    expect(onAddMaterialsMock).toHaveBeenCalledWith([
+      expect.objectContaining({
+        type: "COMMERCIAL_GOODWILL",
+        description: "S2 10 ml",
+        unitPrice: 1,
+      }),
+    ]);
   });
 
   it("syncs materials, opens explosion drawing and adds submitted positions", () => {
@@ -3110,6 +3151,37 @@ describe("JobOverview buildDiagnosticPayload branches (validate)", () => {
   beforeEach(() => {
     hasExistingDiagnosticMock.value = false;
     mockJob();
+  });
+
+  it("sends SM descriptions and decimal quantities through validate-and-save", async () => {
+    vi.mocked(mapValuesToAPI).mockReturnValueOnce({
+      diagnostic: {
+        materials: [
+          {
+            position: "SM",
+            partNumber: "555-888",
+            description: "Super glue 0,2 ml",
+            jobType: "CHARGEABLE",
+            quantity: "0.25",
+            price: { unitPrice: 1000 },
+          },
+        ],
+      },
+    });
+    renderWithMessages();
+    fireEvent.click(screen.getByRole("button", { name: "Validate" }));
+
+    await waitFor(() => expect(validateAndSaveMutateMock).toHaveBeenCalledTimes(1));
+    expect(getValidatePayload().materials).toEqual([
+      expect.objectContaining({
+        position: "SM",
+        partNumber: "555888",
+        description: "Super glue 0,2 ml",
+        jobType: "CHARGEABLE",
+        quantity: 0.25,
+        price: null,
+      }),
+    ]);
   });
 
   it("applies the not-belongs-to-tool flag from the matching part number field", async () => {
@@ -3720,7 +3792,7 @@ describe("JobOverview onRecalculatePrices", () => {
           type,
           lineId: "",
           value: 10,
-          scope: { positions: ["SP", "PN", "AC"], jobTypes: ["CHARGEABLE"] },
+          scope: { positions: ["SP", "PN", "AC", "SM"], jobTypes: ["CHARGEABLE"] },
         },
       ]);
     },
@@ -4026,7 +4098,7 @@ describe("JobOverview onRecalculatePrices", () => {
           type,
           lineId: "",
           value: 1300,
-          scope: { positions: ["SP", "PN", "AC"], jobTypes: ["CHARGEABLE"] },
+          scope: { positions: ["SP", "PN", "AC", "SM"], jobTypes: ["CHARGEABLE"] },
         },
       ]);
     },

@@ -169,6 +169,35 @@ export const fetchSpecialMaterials = async (countryCode: string): Promise<Specia
   }
 };
 
+export interface SpecialMaterialsList {
+  content: SpecialMaterial[];
+  page: {
+    number: number;
+    size: number;
+    totalElements: number;
+    totalPages: number;
+  };
+}
+export const searchSpecialMaterials = async (
+  country: string,
+  partNumber?: string,
+  partName?: string,
+  jobTypes?: string[],
+): Promise<SpecialMaterial[]> => {
+  try {
+    const response = await axiosClient.post<SpecialMaterialsList>("/v1/special-materials/search", {
+      country,
+      partNumber,
+      partName,
+      jobTypes,
+    });
+    return response.data.content;
+  } catch (error) {
+    console.error("Error searching special materials:", error);
+    throw error;
+  }
+};
+
 export const postCustomerData = async (
   orderId: string,
   data: Record<string, any>,

@@ -14,6 +14,8 @@ import AscLaborRulesRepairArea from "@/modules/AccountManagement/ASC/AscLaborRul
 import AscLaborRulesExchangeArea from "@/modules/AccountManagement/ASC/AscLaborRulesExchangeArea/AscLaborRulesExchangeArea";
 import FreightPackagingCostConfigurationArea from "@/modules/AccountManagement/ASC/FreightPackagingConfigurationArea/FreightPackagingCostConfigurationArea";
 import FreightPackagingFields from "@/modules/AccountManagement/ASC/FreightPackagingConfigurationArea/FreightPackagingFields";
+import SpecialMaterialsConfigTable from "@/modules/SystemConfiguration/SpecialMaterialConfiguration/SpecialMaterialsConfigTable/SpecialMaterialsConfigTable";
+import SpecialMaterialsConfigurationArea from "@/modules/AccountManagement/ASC/SpecialMaterialsConfigurationArea/SpecialMaterialsConfigurationArea";
 
 interface CustomAreaMatcher {
   matches: (area: Area) => boolean;
@@ -91,6 +93,14 @@ const CUSTOM_AREA_MATCHERS: CustomAreaMatcher[] = [
     matches: (area) =>
       area.name.includes("freightCostType") || area.name.includes("packagingCostType"),
     render: (area) => <FreightPackagingFields area={area} />,
+  },
+  {
+    matches: (area) => area.name.includes("specialMaterialsPriceTable"),
+    render: (area) => <SpecialMaterialsConfigTable area={area} />,
+  },
+  {
+    matches: (area) => area.name.includes("specialMaterialsConfiguration"),
+    render: (area) => <SpecialMaterialsConfigurationArea area={area} />,
   },
 ];
 

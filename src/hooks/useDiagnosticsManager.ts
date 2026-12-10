@@ -24,6 +24,11 @@ import type { Material } from "modules/ClaimManagement/ClaimOverview/Claims.type
 import { MessagesContext } from "../contexts/messagescontext";
 import type { DefaultQuantities, ResolveDefaultQuantities } from "api/services/prices/prices.types";
 import { isProtectedPosition } from "modules/JobManagement/JobOverview/SparePartsRow/materialPriceEditability";
+import {
+  isSamePartNumber,
+  normalizePartNumber,
+} from "modules/JobManagement/JobOverview/SparePartsRow/partNumberUtils";
+import { resolveDiscountOnJobTypeChange } from "modules/JobManagement/JobOverview/SparePartsRow/jobTypeDiscountRepopulation";
 import { scrollToTop } from "../utils/scrollToError";
 import {
   SummaryDetail,
@@ -52,6 +57,7 @@ export interface MaterialItem {
   status?: string | null;
   materialId?: string;
   origin?: "specialMaterial" | "explosionDrawing";
+  possibleJobTypes?: string[];
   isValidated?: boolean;
   /** True for rows added manually by the user (not loaded from API) */
   isNew?: boolean;
@@ -139,6 +145,7 @@ export const getPositionAutofill = (
 ): Record<string, { partNumber: string; description: string }> => ({
   LA: { partNumber: "1609888887", description: t("labourCost") },
   FR: { partNumber: "1609888888", description: t("freightCost") },
+  PC: { partNumber: "1609888886", description: t("packagingCost") },
 });
 
 const POSITION_ORDER: Record<string, number> = {
@@ -149,12 +156,18 @@ const POSITION_ORDER: Record<string, number> = {
   FR: 4,
   PC: 5,
 };
+const ARCHIVED_POSITION_OPTIONS: GenericOptionProps[] = Object.keys(POSITION_ORDER).map(
+  (position) => ({ value: position, name: position }),
+);
+const SPECIAL_MATERIAL_POSITION_OPTION: GenericOptionProps = { value: "SM", name: "SM" };
 const POSITION_VIEW_PERMISSIONS = {
   FR: PERMISSIONS.DIAGNOSTICS.CAN_VIEW_FREIGHT_ITEMS,
+  PC: PERMISSIONS.DIAGNOSTICS.CAN_VIEW_PACKAGING_ITEMS,
 } as const;
 
 const POSITION_INSERT_PERMISSIONS = {
   FR: PERMISSIONS.DIAGNOSTICS.CAN_INSERT_AND_DELETE_FREIGHT_ITEMS,
+  PC: PERMISSIONS.DIAGNOSTICS.CAN_INSERT_AND_DELETE_PACKAGING_ITEMS,
 } as const;
 
 const sortByPositionOrder = (positions: string[]): string[] =>
@@ -865,6 +878,7 @@ export interface ImportedMaterial {
   quantity?: number;
   unitPrice?: number | null;
   origin?: "specialMaterial" | "explosionDrawing";
+  possibleJobTypes?: string[];
 }
 
 /** Statuses where row deletion is permanent (no archiving). */
@@ -1052,6 +1066,18 @@ export const useDiagnosticsManager = ({
       order: Number(m.order) || 0,
       notBelongsToTool: (m.notBelongsToTool as boolean) ?? undefined,
       isPriceSetManually: false,
+      ...(position === "SM" && {
+        origin: "specialMaterial" as const,
+        possibleJobTypes:
+          Array.isArray(m.possibleJobTypes) &&
+          m.possibleJobTypes.every((type) => typeof type === "string")
+            ? m.possibleJobTypes
+            : materialsRef.current.find(
+                (item) =>
+                  item.position === "SM" &&
+                  isSamePartNumber(item.partNumber, m.partNumber as string),
+              )?.possibleJobTypes,
+      }),
     };
   };
   // Reset on new job
@@ -1234,14 +1260,30 @@ export const useDiagnosticsManager = ({
       });
 
       const spInAllowed = allowedSet.has("SP");
-      const preservedSpRows = prev.filter((item) => {
-        if (item.position !== "SP") return false;
-        if (item.origin === "specialMaterial") return addSpecialMaterialsAllowedRef.current;
-        if (item.origin === "explosionDrawing") return spInAllowed;
-        return false;
-      });
+      const syncedMaterials = syncMaterialsWithForm(
+        prev,
+        formValuesRef.current,
+        SPARE_PARTS_PREFIX,
+        SYNC_SERVER_OWNED,
+      );
+      const preservedMaterialRows = prev
+        .map((item, index) => {
+          const livePartNumber = formValuesRef.current[
+            `${SPARE_PARTS_PREFIX}${index}_sparePartNumber`
+          ] as string;
+          return item.position === "SM" && isSamePartNumber(item.partNumber, livePartNumber)
+            ? syncedMaterials[index]
+            : item;
+        })
+        .filter((item) => {
+          if (item.position === "SM") return addSpecialMaterialsAllowedRef.current;
+          if (item.position !== "SP") return false;
+          if (item.origin === "specialMaterial") return addSpecialMaterialsAllowedRef.current;
+          if (item.origin === "explosionDrawing") return spInAllowed;
+          return false;
+        });
 
-      const rebuiltItems = [...automaticItems, ...preservedSpRows];
+      const rebuiltItems = [...automaticItems, ...preservedMaterialRows];
 
       if (isSparePartsExchange) {
         let seenSpRow = false;
@@ -1382,11 +1424,6 @@ export const useDiagnosticsManager = ({
     const targetCount = archivedMaterials.length;
     const needed = targetCount - currentCount;
 
-    const ALL_POSITION_OPTIONS: GenericOptionProps[] = Object.keys(POSITION_ORDER).map((pos) => ({
-      value: pos,
-      name: pos,
-    }));
-
     // Build new area templates if needed
     const newAreasAndFields: { area: Area; fields: Field[] }[] = [];
     if (needed > 0) {
@@ -1429,8 +1466,14 @@ export const useDiagnosticsManager = ({
         const fields = [...(prev ?? []), ...newFieldsToAdd];
         return fields.map((f) => {
           if (f.subtype !== "archivedPosition") return f;
-          if ((f.options?.length ?? 0) > 0) return f;
-          return { ...f, options: ALL_POSITION_OPTIONS };
+          if (f.options?.some((option) => option.value === "SM")) return f;
+          return {
+            ...f,
+            options: [
+              ...(f.options?.length ? f.options : ARCHIVED_POSITION_OPTIONS),
+              SPECIAL_MATERIAL_POSITION_OPTION,
+            ],
+          };
         });
       });
       if (needed !== 0) {
@@ -1654,7 +1697,8 @@ export const useDiagnosticsManager = ({
               (POSITION_ORDER[a.position] ?? Number.MAX_SAFE_INTEGER) -
               (POSITION_ORDER[b.position] ?? Number.MAX_SAFE_INTEGER),
           )
-          .find((p) => (positionCounts[p.position] ?? 0) < p.maxCount)?.position ?? "";
+          .find((p) => p.position !== "SM" && (positionCounts[p.position] ?? 0) < p.maxCount)
+          ?.position ?? "";
 
       const configQty = nextPosition
         ? (getQuantityForPositionRef.current(
@@ -1814,40 +1858,67 @@ export const useDiagnosticsManager = ({
       const existingPartNumbers = new Set(
         (allFieldsRef.current ?? [])
           .filter((f) => f.subtype === "diagnosticPartNumber")
-          .map((f) => formValuesRef.current[f.name] as string)
+          .map((f) => normalizePartNumber(formValuesRef.current[f.name] as string))
           .filter(Boolean),
       );
+      const syncedMaterials = syncMaterialsWithForm(
+        materialsRef.current,
+        formValuesRef.current,
+        SPARE_PARTS_PREFIX,
+        SYNC_SERVER_OWNED,
+      );
+      syncedMaterials.forEach((item) =>
+        existingPartNumbers.add(normalizePartNumber(item.partNumber)),
+      );
+      const chargeableDiscounts = syncedMaterials
+        .filter((item) => !isProtectedPosition(item.position) && item.type === "CHARGEABLE")
+        .map((item) => item.discount);
 
       const toAdd: MaterialItem[] = items
-        .filter((m) => !existingPartNumbers.has(m.partNumber) && m.partNumber !== "")
+        .filter((m) => {
+          const partNumber = normalizePartNumber(m.partNumber);
+          if (!partNumber || existingPartNumbers.has(partNumber)) return false;
+          existingPartNumbers.add(partNumber);
+          return true;
+        })
         .map((m) => {
+          const type = m.type ?? (formValuesRef.current.jobType as string) ?? "";
           const base: MaterialItem = {
             position: m.position ?? "",
             partNumber: m.partNumber,
             description: m.description ?? "",
-            type: m.type ?? (formValuesRef.current.jobType as string) ?? "",
+            type,
             quantity: m.quantity ?? 1,
             unitPrice: m.unitPrice ?? 0,
             netAmount: 0,
             tax: 0,
             taxAmount: 0,
             grossAmount: 0,
-            discount: 0,
+            discount:
+              m.position === "SM"
+                ? (resolveDiscountOnJobTypeChange("", type, "SM", chargeableDiscounts) ?? 0)
+                : 0,
             totalAmount: 0,
             origin: m.origin,
+            ...(m.possibleJobTypes && { possibleJobTypes: m.possibleJobTypes }),
           };
           return base;
         });
 
       if (toAdd.length === 0) return;
-      let emptySlotsToReplace = toAdd.length;
       setMaterials((prev) => {
+        const existing = new Set(prev.map((item) => normalizePartNumber(item.partNumber)));
+        const newItems = toAdd.filter(
+          (item) => !existing.has(normalizePartNumber(item.partNumber)),
+        );
+        if (!newItems.length) return prev;
+        let emptySlotsToReplace = newItems.length;
         const filteredPrev = prev.filter((m) => {
           if (m.partNumber !== "" || emptySlotsToReplace <= 0) return true;
           emptySlotsToReplace -= 1;
           return false;
         });
-        return normalizeMaterialOrders([...filteredPrev, ...toAdd]);
+        return normalizeMaterialOrders([...filteredPrev, ...newItems]);
       });
       setArePricesValidated(false);
     },

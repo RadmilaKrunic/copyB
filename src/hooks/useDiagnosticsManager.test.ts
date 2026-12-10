@@ -1588,7 +1588,10 @@ describe("useDiagnosticsManager effects", () => {
       const { props, mocks } = createHookProps({
         diagnosticData: {
           jobId: "J-AR",
-          archivedMaterials: [apiArchivedMaterial("A1"), apiArchivedMaterial("A2")],
+          archivedMaterials: [
+            { ...apiArchivedMaterial("A1"), position: "SM" },
+            apiArchivedMaterial("A2"),
+          ],
         },
       });
       vi.mocked(setDuplicatedArea).mockImplementation(renameDuplicatedArea);
@@ -1602,6 +1605,7 @@ describe("useDiagnosticsManager effects", () => {
       expect(mergedInitialValues(mocks.setInitialFormValues)[`${ARCHIVED}#0_sparePartNumber`]).toBe(
         "A1",
       );
+      expect(mergedInitialValues(mocks.setInitialFormValues)[`${ARCHIVED}#0_position`]).toBe("SM");
 
       const updatedFields = defined(
         functionalCalls<Field[]>(mocks.setAllFields)
@@ -1617,6 +1621,7 @@ describe("useDiagnosticsManager effects", () => {
         "AC",
         "FR",
         "PC",
+        "SM",
       ]);
 
       const tabs = defined(
@@ -1629,7 +1634,7 @@ describe("useDiagnosticsManager effects", () => {
       ).toContain(`${ARCHIVED}#1`);
     });
 
-    it("keeps existing archived position options", async () => {
+    it("adds the special material option to existing archived position options", async () => {
       const archivedWithOptions = archivedFields.map((f) =>
         f.subtype === "archivedPosition" ? { ...f, options: [{ value: "SP", name: "SP" }] } : f,
       );
@@ -1649,6 +1654,7 @@ describe("useDiagnosticsManager effects", () => {
       );
       expect(updated.find((f) => f.subtype === "archivedPosition")?.options).toEqual([
         { value: "SP", name: "SP" },
+        { value: "SM", name: "SM" },
       ]);
     });
 
@@ -2128,6 +2134,20 @@ describe("useDiagnosticsManager effects", () => {
       expect(result.current.materials.at(-1)).toMatchObject({ position: "", quantity: 1 });
     });
 
+    it("does not automatically select SM when adding a row", () => {
+      const { props } = createHookProps({
+        allowedPositions: [makeAllowedPosition("SM", "USER", 1, 2)],
+        formValues: { [`${SPARE}#0_position`]: "" },
+      });
+      const { result } = renderManager(props);
+
+      act(() => {
+        result.current.onAddRow(props.formValuesRef.current);
+      });
+
+      expect(result.current.materials.at(-1)?.position).toBe("");
+    });
+
     it("keeps the latest server id and prices of row 0, not the first validated part", async () => {
       const { props } = createHookProps({
         diagnosticData: { jobId: "J-STALE", materials: [apiMaterial({ id: "M-OLD" })] },
@@ -2437,6 +2457,132 @@ describe("useDiagnosticsManager effects", () => {
   });
 
   describe("onAddMaterials", () => {
+    it("adds separate SM rows with Level 1 prices, allowed types and the existing chargeable discount", async () => {
+      vi.mocked(setDuplicatedArea).mockImplementation(renameDuplicatedArea);
+      const { props, mocks } = createHookProps({
+        formValues: {
+          [`${SPARE}#0_position`]: "SP",
+          [`${SPARE}#0_sparePartNumber`]: "EXISTING-PN",
+          [`${SPARE}#0_type`]: "CHARGEABLE",
+          [`${SPARE}#0_discount`]: 15,
+        },
+      });
+      const { result } = renderManager(props);
+      act(() => {
+        result.current.setMaterials([makeItem({ partNumber: "EXISTING-PN" })]);
+      });
+      const imported = [
+        {
+          position: "SM",
+          partNumber: "555888",
+          description: "Super glue 10 ml",
+          type: "CHARGEABLE",
+          quantity: 0.25,
+          unitPrice: 1000,
+          possibleJobTypes: ["CHARGEABLE"],
+          origin: "specialMaterial" as const,
+        },
+        {
+          position: "SM",
+          partNumber: "1615430001",
+          description: "Grease 45 ml",
+          type: "WARRANTY",
+          quantity: 1.5,
+          unitPrice: 0.5,
+          possibleJobTypes: ["WARRANTY", "CHARGEABLE"],
+          origin: "specialMaterial" as const,
+        },
+      ];
+      act(() => {
+        result.current.onAddMaterials(imported);
+        result.current.onAddMaterials([{ ...imported[0], partNumber: "555-888" }]);
+      });
+
+      expect(result.current.materials.filter((item) => item.position === "SM")).toEqual([
+        expect.objectContaining({
+          partNumber: "555888",
+          description: "Super glue 10 ml",
+          quantity: 0.25,
+          unitPrice: 1000,
+          discount: 15,
+          possibleJobTypes: ["CHARGEABLE"],
+        }),
+        expect.objectContaining({
+          partNumber: "1615430001",
+          quantity: 1.5,
+          unitPrice: 0.5,
+          discount: 0,
+          possibleJobTypes: ["WARRANTY", "CHARGEABLE"],
+        }),
+      ]);
+      const values = mergedInitialValues(mocks.setInitialFormValues);
+      expect(values[`${SPARE}#1_position`]).toBe("SM");
+      expect(values[`${SPARE}#1_description`]).toBe("Super glue 10 ml");
+      expect(values[`${SPARE}#1_quantity`]).toBe(0.25);
+      expect(mocks.setArePricesValidated).toHaveBeenCalledWith(false);
+    });
+
+    it("deduplicates normalized SM part numbers within a single import", () => {
+      const { props } = createHookProps();
+      const { result } = renderManager(props);
+      act(() => {
+        result.current.onAddMaterials([
+          {
+            position: "SM",
+            partNumber: "555888",
+            type: "CHARGEABLE",
+            possibleJobTypes: ["CHARGEABLE"],
+          },
+          {
+            position: "SM",
+            partNumber: "555.888",
+            type: "CHARGEABLE",
+            possibleJobTypes: ["CHARGEABLE"],
+          },
+        ]);
+      });
+      expect(result.current.materials.filter((item) => item.position === "SM")).toHaveLength(1);
+    });
+
+    it.each(["0.25", "0"])(
+      "preserves loaded SM rows and edited quantity %s when the diagnostic rule changes",
+      async (quantity) => {
+        const { props } = createHookProps({
+          diagnosticData: {
+            jobId: "J-SM",
+            materials: [
+              apiMaterial({
+                position: "SM",
+                partNumber: "555888",
+                quantity: 1,
+                possibleJobTypes: ["CHARGEABLE", "WARRANTY"],
+              }),
+            ],
+          },
+          formValues: {
+            [`${SPARE}#0_position`]: "SM",
+            [`${SPARE}#0_sparePartNumber`]: "555888",
+            [`${SPARE}#0_type`]: "CHARGEABLE",
+            [`${SPARE}#0_quantity`]: quantity,
+          },
+        });
+        const { result, rerender } = renderManager(props);
+        await waitFor(() => expect(result.current.materials).toHaveLength(1));
+        props.formValuesRef.current.jobType = "WARRANTY";
+        props.currentJobType = "WARRANTY";
+        rerender();
+
+        expect(result.current.materials).toEqual([
+          expect.objectContaining({
+            position: "SM",
+            partNumber: "555888",
+            quantity: Number(quantity),
+            possibleJobTypes: ["CHARGEABLE", "WARRANTY"],
+          }),
+        ]);
+      },
+    );
+
     it("falls back to the job type from the form for imported materials", async () => {
       const { props } = createHookProps();
       const { result } = renderManager(props);

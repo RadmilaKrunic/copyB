@@ -23,6 +23,7 @@ const {
   mutateMock,
   invalidateQueriesMock,
   setInitialFormValuesMock,
+  formToInitializeRef,
   mapLaborCostDetailsToApiPayloadMock,
   mapExchangeLaborCostTableDataFromFormValuesMock,
   formikValuesRef,
@@ -51,6 +52,7 @@ const {
   mutateMock: vi.fn(),
   invalidateQueriesMock: vi.fn(),
   setInitialFormValuesMock: vi.fn(),
+  formToInitializeRef: { current: undefined as unknown },
   mapLaborCostDetailsToApiPayloadMock: vi.fn(),
   mapExchangeLaborCostTableDataFromFormValuesMock: vi.fn(),
   formikValuesRef: {
@@ -130,6 +132,9 @@ const {
     current: {
       user: { countryCode: "TR", language: "en" },
       countryConfiguration: {
+        isFreightAllowed: true,
+        isPackagingAllowed: true,
+        diagnosticsConfiguration: { addSpecialMaterialsAllowed: true },
         laborCostMethod: {
           repairCostConfiguration: {
             repairCosts: [
@@ -273,12 +278,15 @@ vi.mock("@tanstack/react-query", async () => {
 });
 
 vi.mock("../../../../hooks/useFormInitialization", () => ({
-  useFormInitialization: () => ({
-    ...formInitStateRef.current,
-    setAllFields: vi.fn(),
-    reset: resetMock,
-    setInitialFormValues: setInitialFormValuesMock,
-  }),
+  useFormInitialization: (form: unknown) => {
+    formToInitializeRef.current = form;
+    return {
+      ...formInitStateRef.current,
+      setAllFields: vi.fn(),
+      reset: resetMock,
+      setInitialFormValues: setInitialFormValuesMock,
+    };
+  },
 }));
 
 vi.mock("../ASC.utils", async () => {
@@ -333,18 +341,62 @@ vi.mock("@bosch/react-frok", () => ({
   ActivityIndicator: () => <div data-testid="loading" />,
 }));
 
-vi.mock("../../../../components/generics/Section/GenericSection", () => ({
-  default: ({ section, onHeaderClick, isCollapsed }: any) => (
-    <button
-      type="button"
-      data-testid={`section-${section.name}`}
-      data-collapsed={String(isCollapsed)}
-      onClick={onHeaderClick}
-    >
-      {section.name}
-    </button>
-  ),
-}));
+vi.mock("../../../../components/generics/Section/GenericSection", async () => {
+  const { GenericFormContext } = await import(
+    "../../../../components/generics/Form/GenericForm.context"
+  );
+
+  return {
+    default: ({ section, onHeaderClick, isCollapsed }: any) => {
+      const { actionCallbacks } = React.useContext(GenericFormContext);
+      return (
+        <>
+          <button
+            type="button"
+            data-testid={`section-${section.name}`}
+            data-collapsed={String(isCollapsed)}
+            onClick={onHeaderClick}
+          >
+            {section.name}
+          </button>
+          {section.name === "freightAndPackagingConfiguration" && (
+            <button
+              type="button"
+              data-testid="next-freight-and-packaging"
+              onClick={() =>
+                actionCallbacks.onNextSectionFreightAndPackagingConfiguration?.(
+                  formikValuesRef.current,
+                  {
+                    setErrors: setErrorsMock,
+                    setTouched: setTouchedMock,
+                    setFieldValue: setFieldValueMock,
+                  },
+                )
+              }
+            >
+              Next
+            </button>
+          )}
+          {section.name === "specialMaterialsConfiguration" && (
+            <button
+              type="button"
+              data-testid="next-special-materials"
+              onClick={() =>
+                actionCallbacks.onNextSectionSpecialMaterials?.(formikValuesRef.current, {
+                  setErrors: setErrorsMock,
+                  setTouched: setTouchedMock,
+                  setFieldValue: setFieldValueMock,
+                })
+              }
+            >
+              Next
+            </button>
+          )}
+        </>
+      );
+    },
+  };
+});
 
 vi.mock("../../../../components/generics/Action/GenericAction", () => ({
   default: ({ onActionClick }: { onActionClick: (actionName?: string) => void }) => (
@@ -467,6 +519,7 @@ describe("AddASC", () => {
       newToolExchangeLaborUnits_1: "17",
       accessoryLaborUnits_2: "28",
       toggleFreightCost: true,
+      toggleSpecialMaterials: false,
       typeOfCostFreightLevel1: "NO_LIMIT",
       typeOfCostFreightLevel2: "MAXIMUM_COST",
       typeOfCostFreightLevel3: "FIXED_COST",
@@ -487,6 +540,9 @@ describe("AddASC", () => {
     queryDataRef.current = {
       user: { countryCode: "TR", language: "en" },
       countryConfiguration: {
+        isFreightAllowed: true,
+        isPackagingAllowed: true,
+        diagnosticsConfiguration: { addSpecialMaterialsAllowed: true },
         laborCostMethod: {
           repairCostConfiguration: {
             repairCosts: [
@@ -686,6 +742,115 @@ describe("AddASC", () => {
     expect(screen.getByTestId("action-save-draft")).toBeInTheDocument();
   });
 
+  it.each([
+    { addSpecialMaterialsAllowed: false, sectionVisible: false },
+    { addSpecialMaterialsAllowed: true, sectionVisible: true },
+  ])(
+    "passes the special-material section to form initialization only when allowed: $addSpecialMaterialsAllowed",
+    ({ addSpecialMaterialsAllowed, sectionVisible }) => {
+      queryDataRef.current.countryConfiguration.diagnosticsConfiguration.addSpecialMaterialsAllowed =
+        addSpecialMaterialsAllowed;
+      queryDataRef.current.uiConfiguration.forms[0].sections.push({
+        name: "specialMaterialsConfiguration",
+        index: 5,
+      });
+
+      render(<AddASC />);
+
+      const form = formToInitializeRef.current as { sections: { name: string }[] };
+      expect(
+        form.sections.some((section) => section.name === "specialMaterialsConfiguration"),
+      ).toBe(sectionVisible);
+    },
+  );
+
+  it("keeps form initialization unchanged when AddASC UI configuration is missing", () => {
+    queryDataRef.current.uiConfiguration.forms = [];
+
+    render(<AddASC />);
+
+    expect(formToInitializeRef.current).toBeNull();
+  });
+
+  it("filters Freight & Packaging when both cost configurations are disallowed", () => {
+    queryDataRef.current.countryConfiguration.isFreightAllowed = false;
+    queryDataRef.current.countryConfiguration.isPackagingAllowed = false;
+    queryDataRef.current.uiConfiguration.forms[0].sections.push(
+      { name: "freightAndPackagingConfiguration", index: 5 },
+      { name: "specialMaterialsConfiguration", index: 6 },
+    );
+
+    render(<AddASC />);
+
+    const form = formToInitializeRef.current as { sections: { name: string }[] };
+    expect(
+      form.sections.some((section) => section.name === "freightAndPackagingConfiguration"),
+    ).toBe(false);
+    expect(form.sections.some((section) => section.name === "specialMaterialsConfiguration")).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    { addSpecialMaterialsAllowed: false, nextSection: "reimbursement" },
+    { addSpecialMaterialsAllowed: true, nextSection: "specialMaterialsConfiguration" },
+  ])(
+    "opens $nextSection after Freight & Packaging when special materials are allowed: $addSpecialMaterialsAllowed",
+    async ({ addSpecialMaterialsAllowed, nextSection }) => {
+      validateByActionMock.mockReturnValue({});
+      queryDataRef.current.countryConfiguration.diagnosticsConfiguration.addSpecialMaterialsAllowed =
+        addSpecialMaterialsAllowed;
+      queryDataRef.current.uiConfiguration.forms[0].sections.push(
+        { name: "freightAndPackagingConfiguration", index: 5 },
+        { name: "specialMaterialsConfiguration", index: 6 },
+        { name: "reimbursement", index: 7 },
+      );
+      formInitStateRef.current.sections = [
+        { name: "freightAndPackagingConfiguration", index: 5, areas: [] },
+        { name: "specialMaterialsConfiguration", index: 6, areas: [] },
+        { name: "reimbursement", index: 7, areas: [] },
+      ];
+
+      render(<AddASC />);
+      fireEvent.click(screen.getByTestId("next-freight-and-packaging"));
+
+      await waitFor(() => {
+        expect(screen.getByTestId(`section-${nextSection}`)).toHaveAttribute(
+          "data-collapsed",
+          "false",
+        );
+      });
+    },
+  );
+
+  it("opens Reimbursement after Special Materials and validates the transition", async () => {
+    validateByActionMock.mockReturnValue({});
+    queryDataRef.current.uiConfiguration.forms[0].sections.push(
+      { name: "specialMaterialsConfiguration", index: 5 },
+      { name: "reimbursement", index: 6 },
+    );
+    formInitStateRef.current.sections = [
+      { name: "specialMaterialsConfiguration", index: 5, areas: [] },
+      { name: "reimbursement", index: 6, areas: [] },
+    ];
+
+    render(<AddASC />);
+    fireEvent.click(screen.getByTestId("next-special-materials"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("section-specialMaterialsConfiguration")).toHaveAttribute(
+        "data-collapsed",
+        "true",
+      );
+      expect(screen.getByTestId("section-reimbursement")).toHaveAttribute(
+        "data-collapsed",
+        "false",
+      );
+      expect(setCurrentActionMock).toHaveBeenCalledWith("nextSectionSpecialMaterials");
+      expect(startValidationMock).toHaveBeenCalledWith("nextSectionSpecialMaterials");
+    });
+  });
+
   it("submits mapped payload and runs success side effects", async () => {
     validateByActionMock.mockReturnValue({});
     mutationModeRef.current = "success";
@@ -703,6 +868,7 @@ describe("AddASC", () => {
           isDraft: false,
           payload: expect.objectContaining({
             serviceCenter: expect.objectContaining({
+              isSpecialMaterialsAllowed: false,
               freightCostDetails: {
                 isAllowed: true,
                 limits: [
@@ -820,6 +986,7 @@ describe("AddASC", () => {
           isDraft: true,
           payload: expect.objectContaining({
             serviceCenter: expect.objectContaining({
+              isSpecialMaterialsAllowed: false,
               freightCostDetails: expect.objectContaining({
                 isAllowed: true,
                 limits: [
@@ -1090,6 +1257,7 @@ describe("AddASC", () => {
         defaultCountry: "TR",
         reimbursementPeriodType: "CUSTOM",
         reimbursementCreateOn: "2",
+        isSpecialMaterialsAllowed: false,
         reimbursementConfig: [
           {
             category: "CAT1",
@@ -1174,6 +1342,7 @@ describe("AddASC", () => {
       name: "Draft ASC",
       userEmail: "ann@mail.com",
       accountRoles: ["ASC_ADMIN"],
+      toggleSpecialMaterials: false,
       reimbursementMethod_CAT1_repair: "R1",
       reimbursementMethod_CAT1_exchange: "E1",
     });

@@ -18,7 +18,7 @@ export const fetchServiceCenterNames = async (): Promise<ServiceCenterName[]> =>
 
 export const getAllASCs = async (): Promise<ServiceCenter[]> => {
   try {
-    const response = await axiosClient.post("/v1/service-centers/search?page=0&size=200", {});
+    const response = await axiosClient.post("/v1/service-centers/search?page=0&size=500", {});
     return response.data?.content;
   } catch (error) {
     console.error("Failed to search ASC names", error);

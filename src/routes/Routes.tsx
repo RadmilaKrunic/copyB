@@ -4,7 +4,6 @@ import UserManagement from "../modules/UserManagement/UserManagement";
 import JobList from "../modules/JobManagement/JobList/JobList";
 import Reports from "../modules/Reports/Reports";
 import BiqicReport from "../modules/Reports/BiqicReport/BiqicReport";
-import SystemConfiguration from "../modules/SystemConfiguration/SystemConfiguration";
 import Reimbursement from "../modules/Reimbursement/Reimbursement";
 import ReimbursementDetail from "../modules/Reimbursement/ReimbursementDetail/ReimbursementDetail";
 import ReimbursementClaimsList from "../modules/Reimbursement/ReimbursementClaimsList/ReimbursementClaimsList";
@@ -26,6 +25,7 @@ import AscList from "../modules/AccountManagement/ASC/ASCList/AscList";
 import AscOverview from "../modules/AccountManagement/ASC/AscOverview/AscOverview";
 import CreateReimbursement from "../modules/Reimbursement/CreateReimbursement/CreateReimbursement";
 import ClientOverview from "@/modules/Clients/ClientOverview/ClientOverview";
+import SpecialMaterialsConfiguration from "@/modules/SystemConfiguration/SpecialMaterialConfiguration/SpecialMaterialsConfiguration";
 
 const ErrorFallback = () => <div>Something went wrong.</div>;
 
@@ -295,11 +295,11 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/system-configuration"
+        path="/special-materials"
         element={
-          <ProtectedRoute requiredPermissions={[PERMISSIONS.SYSTEM_SETTINGS.CAN_VIEW]}>
+          <ProtectedRoute requiredPermissions={[PERMISSIONS.SPECIAL_MATERIALS.CAN_EDIT]}>
             <ErrorBoundaryWrapper>
-              <SystemConfiguration />
+              <SpecialMaterialsConfiguration />
             </ErrorBoundaryWrapper>
           </ProtectedRoute>
         }

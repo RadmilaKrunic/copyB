@@ -87,6 +87,10 @@ export const mapFreightPackagingToggleValues = (
 type LaborRepairArea = Section["areas"][number];
 type LaborRuleTarget = typeof LABOR_REPAIR_UPDATE_TARGET | typeof LABOR_EXCHANGE_UPDATE_TARGET;
 
+export const shouldShowSpecialMaterialsConfiguration = (
+  addSpecialMaterialsAllowed: boolean | undefined,
+): boolean => addSpecialMaterialsAllowed !== false;
+
 export const shouldShowAddLaborRuleButton = (
   laborCostConfig: RepairCosts[] | ServiceCenterRepairCosts[] | undefined,
   selectedLaborRepairRule: string | null | undefined,

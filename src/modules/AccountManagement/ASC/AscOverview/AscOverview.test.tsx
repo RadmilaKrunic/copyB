@@ -17,6 +17,8 @@ const {
   setAllFieldsMock,
   setSectionsMock,
   setInitialFormValuesMock,
+  formToInitializeRef,
+  countryConfigRef,
   setTouchedMock,
   setErrorsMock,
   setFieldValueMock,
@@ -43,6 +45,10 @@ const {
   setAllFieldsMock: vi.fn(),
   setSectionsMock: vi.fn(),
   setInitialFormValuesMock: vi.fn(),
+  formToInitializeRef: { current: undefined as unknown },
+  countryConfigRef: {
+    current: { diagnosticsConfiguration: { addSpecialMaterialsAllowed: true } },
+  },
   setTouchedMock: vi.fn(async () => undefined),
   setErrorsMock: vi.fn(),
   setFieldValueMock: vi.fn(),
@@ -199,12 +205,15 @@ vi.mock("@tanstack/react-query", async () => {
 });
 
 vi.mock("hooks/useFormInitialization", () => ({
-  useFormInitialization: () => ({
-    ...formInitStateRef.current,
-    setAllFields: setAllFieldsMock,
-    setSections: setSectionsMock,
-    setInitialFormValues: setInitialFormValuesMock,
-  }),
+  useFormInitialization: (form: unknown) => {
+    formToInitializeRef.current = form;
+    return {
+      ...formInitStateRef.current,
+      setAllFields: setAllFieldsMock,
+      setSections: setSectionsMock,
+      setInitialFormValues: setInitialFormValuesMock,
+    };
+  },
 }));
 
 vi.mock("components/generics/Form/useFormValidation", () => ({
@@ -356,6 +365,7 @@ describe("AscOverview", () => {
     useQueryClientMock.mockReturnValue({
       getQueryData: (key: unknown[]) => {
         if (key[0] === "user") return userRef.current;
+        if (key[0] === "countryConfiguration") return countryConfigRef.current;
         return undefined;
       },
       invalidateQueries: invalidateQueriesMock,
@@ -394,6 +404,36 @@ describe("AscOverview", () => {
 
     expect(screen.getByTestId("loading")).toBeInTheDocument();
   });
+
+  it.each([
+    { addSpecialMaterialsAllowed: false, sectionVisible: false },
+    { addSpecialMaterialsAllowed: true, sectionVisible: true },
+  ])(
+    "filters the special-material overview tab when not allowed: $addSpecialMaterialsAllowed",
+    ({ addSpecialMaterialsAllowed, sectionVisible }) => {
+      const uiConfiguration = createUiConfig();
+      uiConfiguration.forms[0].sections.push({
+        name: "specialMaterialsConfiguration",
+        isDisabled: true,
+        areas: [{ fields: [] }],
+      });
+      useResourceUIConfigurationMock.mockReturnValue({
+        uiConfiguration,
+        countryCode: "TR",
+        isLoading: false,
+        isError: false,
+      });
+      countryConfigRef.current.diagnosticsConfiguration.addSpecialMaterialsAllowed =
+        addSpecialMaterialsAllowed;
+
+      render(<AscOverview />);
+
+      const form = formToInitializeRef.current as { sections: { name: string }[] };
+      expect(
+        form.sections.some((section) => section.name === "specialMaterialsConfiguration"),
+      ).toBe(sectionVisible);
+    },
+  );
 
   it("refetches ASC data on mount", () => {
     queryStateRef.current = {
@@ -521,6 +561,7 @@ describe("AscOverview", () => {
         ],
         reimbursementCreateOn: "5",
         reimbursementPeriodType: "WEEKLY",
+        isSpecialMaterialsAllowed: false,
         freightCostDetails: {
           isAllowed: true,
           limits: [
@@ -641,6 +682,7 @@ describe("AscOverview", () => {
       logo: [{ name: "logo.png", type: "image/png", attachmentId: "logo-1" }],
       reimbursementPeriodType: "WEEKLY",
       reimbursementCreateOn: "5",
+      toggleSpecialMaterials: false,
       typeOfCostFreightLevel1: "MAXIMUM_COST",
       typeOfCostFreightLevel2: "MAXIMUM_COST",
       typeOfCostFreightLevel3: "MAXIMUM_COST",
@@ -689,6 +731,7 @@ describe("AscOverview", () => {
   it("saves current tab values through mutation payload", async () => {
     formValuesRef.current = {
       ...formValuesRef.current,
+      toggleSpecialMaterials: true,
       toggleFreightCost: false,
       typeOfCostFreightLevel1: "MAXIMUM_COST",
       freightCostType_maximumCostMaximumLevel1: "250",
@@ -740,6 +783,7 @@ describe("AscOverview", () => {
     expect(payload.serviceCenter).toMatchObject({
       ascId: "ASC-1",
       reimbursementType: "DIRECT_SHIPMENT",
+      isSpecialMaterialsAllowed: true,
       name: "Updated ASC",
       email: "asc@bosch.com",
       phoneNumber: "555-01",

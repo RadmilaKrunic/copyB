@@ -258,7 +258,7 @@ export const hasSavedMaterialRow = (allFields: Field[], values: Record<string, u
   );
 
 /** Summary "Material" fields re-price the chargeable spare parts, not one line. */
-const SUMMARY_CHANGE_SCOPE = { positions: ["SP", "PN", "AC"], jobTypes: ["CHARGEABLE"] };
+const SUMMARY_CHANGE_SCOPE = { positions: ["SP", "PN", "AC", "SM"], jobTypes: ["CHARGEABLE"] };
 
 /**
  * One entry of the recalculate `changes` list, shared by job diagnostics and claims.

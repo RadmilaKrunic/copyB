@@ -1471,6 +1471,17 @@ describe("syncMaterialsWithForm", () => {
     status: "PENDING",
     materialId: "old-line-id",
   };
+
+  it.each(["0", "0.25", "1.5"])("keeps edited SM quantity %s when rebuilding rows", (quantity) => {
+    const [row] = syncMaterialsWithForm(
+      [{ ...firstValidatedPart, position: "SM" }],
+      { [`${prefix}0_quantity`]: quantity },
+      prefix,
+      { syncServerOwnedFields: true },
+    );
+
+    expect(row.quantity).toBe(Number(quantity));
+  });
   // The form holds the latest server response: new part, no line id, no price yet.
   const formAfterFailedValidation = {
     [`${prefix}0_sparePartNumber`]: "1600A001HY",

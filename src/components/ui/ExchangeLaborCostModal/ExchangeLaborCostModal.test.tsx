@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Formik } from "formik";
 import ExchangeLaborCostModal from "./ExchangeLaborCostModal";
@@ -13,6 +13,11 @@ vi.mock("react-i18next", () => ({
 vi.mock("@bosch/react-frok", () => ({
   Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
     open ? <div data-testid="exchange-modal">{children}</div> : null,
+  Notification: ({ children, type }: { children: React.ReactNode; type: string }) => (
+    <div role="alert" data-type={type}>
+      {children}
+    </div>
+  ),
   Button: ({ children, onClick, ...rest }: any) => (
     <button type="button" onClick={onClick} {...rest}>
       {children}
@@ -75,6 +80,7 @@ function renderModal(
 
   const onClose = vi.fn();
   const onSave = vi.fn();
+  let updateFormikValue: (field: string, value: unknown) => Promise<void> = async () => {};
   const defaultTableData = [
     {
       reasonType: "REASON_A",
@@ -106,22 +112,28 @@ function renderModal(
         }}
         onSubmit={() => {}}
       >
-        {() => (
-          <ExchangeLaborCostModal
-            isOpen
-            onClose={onClose}
-            onSave={onSave}
-            tableData={tableData}
-            currentExchangeLaborRule="level1Exchange"
-            currentExchangeMethod={currentExchangeMethod as any}
-            {...overrides}
-          />
-        )}
+        {({ setFieldValue }) => {
+          updateFormikValue = async (field, value) => {
+            await setFieldValue(field, value);
+          };
+
+          return (
+            <ExchangeLaborCostModal
+              isOpen
+              onClose={onClose}
+              onSave={onSave}
+              tableData={tableData}
+              currentExchangeLaborRule="level1Exchange"
+              currentExchangeMethod={currentExchangeMethod as any}
+              {...overrides}
+            />
+          );
+        }}
       </Formik>
     </QueryClientProvider>,
   );
 
-  return { onClose, onSave };
+  return { onClose, onSave, updateFormikValue };
 }
 
 describe("ExchangeLaborCostModal", () => {
@@ -204,5 +216,35 @@ describe("ExchangeLaborCostModal", () => {
 
     expect(onSave).toHaveBeenCalledWith([]);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the validation message when the labor unit is corrected", async () => {
+    const { onSave, onClose, updateFormikValue } = renderModal("MATRIX", undefined, {
+      tableData: [
+        {
+          reasonType: "REASON_A",
+          sparePartLaborUnit: 1,
+          newToolExchangeLaborUnit: 2,
+          accessoryLaborUnit: 3,
+        },
+      ],
+    });
+
+    await act(async () => {
+      await updateFormikValue("newToolExchangeLaborUnits_level1Exchange_0", 41);
+    });
+
+    fireEvent.click(screen.getByTestId("save-button-exchange-labor-cost-modal"));
+
+    expect(screen.getByRole("alert")).toHaveAttribute("data-type", "error");
+    expect(screen.getByRole("alert")).toHaveTextContent("exchangeLaborUnitsMaxValueValidation");
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await updateFormikValue("newToolExchangeLaborUnits_level1Exchange_0", 40);
+    });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

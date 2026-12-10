@@ -47,6 +47,7 @@ import {
   FREIGHT_RULE_DEFAULT,
   PACKAGING_RULE_DEFAULT,
   shouldShowAddLaborRuleButton,
+  shouldShowSpecialMaterialsConfiguration,
   LABOR_EXCHANGE_UPDATE_TARGET,
   LABOR_REPAIR_LEVEL_TO_RULE,
 } from "../ASC.utils";
@@ -106,18 +107,25 @@ function AddASC() {
     user?.countryCode,
   ]);
   const addASCForm = uiConfigurationForms?.forms.find((form) => form.name === "AddASC") || null;
-  const addASCFormWithVisibleFreightPackaging = useMemo(() => {
-    if (!addASCForm || shouldShowFreightPackagingConfiguration(countryConfiguration)) {
+  const isSpecialMaterialsSectionVisible = shouldShowSpecialMaterialsConfiguration(
+    countryConfiguration?.diagnosticsConfiguration?.addSpecialMaterialsAllowed,
+  );
+  const addASCFormWithVisibleCountrySections = useMemo(() => {
+    const showFreightPackaging = shouldShowFreightPackagingConfiguration(countryConfiguration);
+
+    if (!addASCForm || (showFreightPackaging && isSpecialMaterialsSectionVisible)) {
       return addASCForm;
     }
 
     return {
       ...addASCForm,
       sections: addASCForm.sections.filter(
-        (section) => section.name !== "freightAndPackagingConfiguration",
+        (section) =>
+          (section.name !== "freightAndPackagingConfiguration" || showFreightPackaging) &&
+          (section.name !== "specialMaterialsConfiguration" || isSpecialMaterialsSectionVisible),
       ),
     };
-  }, [addASCForm, countryConfiguration]);
+  }, [addASCForm, countryConfiguration, isSpecialMaterialsSectionVisible]);
 
   const [openedSections, setOpenedSections] = useState<Record<string, boolean>>(() => {
     const state = addASCForm?.sections.reduce<Record<string, boolean>>((acc, section) => {
@@ -206,7 +214,7 @@ function AddASC() {
     isInitialized,
     reset,
     setInitialFormValues,
-  } = useFormInitialization(addASCFormWithVisibleFreightPackaging);
+  } = useFormInitialization(addASCFormWithVisibleCountrySections);
 
   const { validate, validateByAction, startValidation, stopValidation, setCurrentAction } =
     useFormValidation({
@@ -382,6 +390,7 @@ function AddASC() {
       employeeCode: firstUser?.employeeCode || "",
       reimbursementPeriodType: serviceCenter.reimbursementPeriodType || "WEEKLY",
       reimbursementCreateOn: serviceCenter.reimbursementCreateOn || "1",
+      toggleSpecialMaterials: serviceCenter.isSpecialMaterialsAllowed ?? false,
     };
     asc.serviceCenter?.reimbursementConfig?.forEach((config) => {
       const repairName = `reimbursementMethod_${config.category}_repair`;
@@ -632,6 +641,7 @@ function AddASC() {
           sparePartsIncentive: +formValues.sparePartsIncentive!,
           accessoriesIncentive: +formValues.accessoriesIncentive!,
           packagingCost: +formValues.packagingCost!,
+          isSpecialMaterialsAllowed: formValues.toggleSpecialMaterials ?? false,
         },
         firstUser: mapFirstUserToApiPayload(formValues),
       };
@@ -811,10 +821,37 @@ function AddASC() {
           setOpenedSections((prev) => ({
             ...prev,
             freightAndPackagingConfiguration: false,
-            reimbursement: true,
+            ...(isSpecialMaterialsSectionVisible
+              ? { specialMaterialsConfiguration: true }
+              : { reimbursement: true }),
           }));
           setCurrentAction("nextSectionFreightAndPackagingConfiguration");
           startValidation("nextSectionFreightAndPackagingConfiguration");
+        },
+      );
+    },
+    [handleAction, isSpecialMaterialsSectionVisible, setCurrentAction, startValidation],
+  );
+
+  const onNextSectionSpecialMaterials = useCallback(
+    (
+      formValues: Record<string, unknown>,
+      helpers: {
+        setErrors: (errors: FormikErrors<Record<string, unknown>>) => void;
+        setTouched: (touched: Record<string, boolean>) => Promise<void | Record<string, string>>;
+      },
+    ) => {
+      void handleAction(
+        "nextSectionSpecialMaterials",
+        { values: formValues, setErrors: helpers.setErrors, setTouched: helpers.setTouched },
+        () => {
+          setOpenedSections((prev) => ({
+            ...prev,
+            specialMaterialsConfiguration: false,
+            reimbursement: true,
+          }));
+          setCurrentAction("nextSectionSpecialMaterials");
+          startValidation("nextSectionSpecialMaterials");
         },
       );
     },
@@ -1024,6 +1061,7 @@ function AddASC() {
         onNextSectionLaborConfiguration: onNextSectionLaborConfiguration,
         onNextSectionFreightAndPackagingConfiguration:
           onNextSectionFreightAndPackagingConfiguration,
+        onNextSectionSpecialMaterials: onNextSectionSpecialMaterials,
         onNextSectionReimbursement: onNextSectionReimbursement,
         onNextSectionAddAdmin: onNextSectionAddAdmin,
         saveDraft: (
@@ -1053,6 +1091,7 @@ function AddASC() {
       onNextSectionAddAdmin,
       onNextSectionLaborConfiguration,
       onNextSectionFreightAndPackagingConfiguration,
+      onNextSectionSpecialMaterials,
       laborRuleActionCallbacks,
       selectedLaborRules.repair,
       selectedLaborRules.exchange,

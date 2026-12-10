@@ -13,6 +13,8 @@ import { useHasPermission } from "hooks/useHasPermission";
 import { PERMISSIONS } from "utils/Permissions";
 import type { DefaultParameterSource, DefaultPriceRanges } from "api/services/prices/prices.types";
 import type { FieldValueRange } from "components/generics/Form/formValidation";
+import { validateByAction } from "components/generics/Form/formValidation";
+import type { SpecialMaterial } from "../AddSpecialMaterialModal/SpecialMeterialItem/SpecialMaterialItem";
 
 const totalAmountRangesMock = vi.hoisted(() => {
   const state: { ranges: DefaultPriceRanges; lastSource: DefaultParameterSource | null } = {
@@ -350,6 +352,8 @@ type RowProps = {
   userPermissions?: string[];
   fields?: Field[];
   formContextOverrides?: Partial<GenericFormContextType>;
+  countryCode?: string;
+  specialMaterials?: SpecialMaterial[];
 };
 
 const renderRow = (
@@ -362,7 +366,16 @@ const renderRow = (
   contextOverrides: Partial<DiagnosticsContextValue> = {},
 ) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(["user"], { permissions: rowProps.userPermissions ?? ["ALL"] });
+  queryClient.setQueryData(["user"], {
+    permissions: rowProps.userPermissions ?? ["ALL"],
+    countryCode: rowProps.countryCode,
+  });
+  if (rowProps.specialMaterials) {
+    queryClient.setQueryData(
+      ["special-materials", rowProps.countryCode],
+      rowProps.specialMaterials,
+    );
+  }
   const fieldsForRow = rowProps.fields ?? rowFields;
 
   const diagnosticsContextValue: DiagnosticsContextValue = {
@@ -1334,6 +1347,18 @@ describe("SparePartsRow position field gating", () => {
     expect(optionsByValue.PN.disabled).toBe(true);
   });
 
+  it.each(["", "SP"])("does not offer SM on a diagnostic row with position %s", (position) => {
+    const positionField = positionFieldWithOptions("diagnosticsSpareParts#0_", "row0_position");
+    positionField.options = [...(positionField.options ?? []), { value: "SM", name: "SM" }];
+
+    renderRow({ row0_position: position }, [], "GROSS_PRICE", {}, ELIGIBLE_WARRANTY_PANEL_INFO, {
+      fields: [positionField, ...rowFields.filter((f) => f.subtype !== "diagnosticPosition")],
+    });
+
+    const positionSelect = screen.getByTestId("field-row0_position") as HTMLSelectElement;
+    expect(Array.from(positionSelect.options, (option) => option.value)).toEqual(["SP", "PN"]);
+  });
+
   it("disables a position option once its per-job maxCount is already used by a sibling row", () => {
     const row0Position = positionFieldWithOptions("diagnosticsSpareParts#0_", "row0_position");
     const row1Position = positionFieldWithOptions("diagnosticsSpareParts#1_", "row1_position");
@@ -1916,6 +1941,117 @@ describe("SparePartsRow current row behavior", () => {
     );
 
   describe("field locking by subtype", () => {
+    it("restores SM repair-type restrictions from the country catalog after loading a saved row", () => {
+      renderRow(
+        { row0_position: "SM", row0_partNumber: "555-888", row0_type: "CHARGEABLE" },
+        [],
+        "GROSS_PRICE",
+        {},
+        ELIGIBLE_WARRANTY_PANEL_INFO,
+        {
+          countryCode: "ZA",
+          specialMaterials: [
+            {
+              id: "SM-1",
+              partNumber: "555888",
+              partName: "Super glue",
+              possibleJobTypes: ["CHARGEABLE"],
+              unitOfMeasurement: "10 ml",
+              unitPrice: { l1: 1000, l2: 1500, l3: 2000 },
+              hsnCode: "1",
+            },
+          ],
+        },
+      );
+
+      const options = selectOptions("field-row0_type");
+      expect(options.CHARGEABLE).toBeEnabled();
+      expect(options.WARRANTY).toBeDisabled();
+      expect(options.SERVICE_OFFERING).toBeDisabled();
+      expect(options.COMMERCIAL_GOODWILL).toBeDisabled();
+      expect(options.SPECIAL_CONTRACT).toBeDisabled();
+    });
+
+    it("locks SM descriptions and part numbers, enables decimal quantity, and restricts repair types", async () => {
+      const quantityField = createField({
+        name: "row0_quantity",
+        subtype: "diagnosticQuantity",
+        type: "number",
+        minValue: 1,
+        fieldMapping: rowMapping("quantity"),
+      });
+      const fieldValueRanges = { current: {} as Record<string, FieldValueRange> };
+      const autocompleteValidation = { current: { row0_partNumber: false } };
+      const sparePartNotBelongsToTool = { current: { row0_partNumber: true } };
+      const specialMaterial = {
+        position: "SM",
+        partNumber: "555888",
+        description: "Super glue 0,2 ml",
+        type: "CHARGEABLE",
+        quantity: 1,
+        unitPrice: 1000,
+        netAmount: 0,
+        tax: 0,
+        taxAmount: 0,
+        grossAmount: 0,
+        discount: 15,
+        totalAmount: 0,
+        possibleJobTypes: ["CHARGEABLE", "COMMERCIAL_GOODWILL"],
+      };
+      renderRow(
+        {
+          row0_position: "SM",
+          row0_partNumber: "555888",
+          row0_description: "Super glue 0,2 ml",
+          row0_type: "CHARGEABLE",
+          row0_quantity: 1,
+        },
+        [],
+        "GROSS_PRICE",
+        {},
+        ELIGIBLE_WARRANTY_PANEL_INFO,
+        {
+          fields: [
+            ...rowFields.filter((field) => field.subtype !== "diagnosticQuantity"),
+            { ...quantityField, minValue: 1 },
+            descriptionField,
+          ],
+          formContextOverrides: {
+            fieldValueRanges,
+            autocompleteValidation,
+            sparePartNotBelongsToTool,
+          },
+        },
+        { materials: [specialMaterial] },
+      );
+
+      expect(screen.getByTestId("field-row0_position")).toHaveValue("SM");
+      expect(screen.getByTestId("field-row0_description")).toBeDisabled();
+      expect(screen.getByTestId("field-row0_description")).toHaveValue("Super glue 0,2 ml");
+      expect(screen.getByTestId("field-row0_partNumber")).toBeDisabled();
+      expect(screen.getByTestId("field-row0_quantity")).toBeEnabled();
+      fireEvent.change(screen.getByTestId("field-row0_quantity"), { target: { value: "0.25" } });
+      await waitFor(() => expect(screen.getByTestId("field-row0_quantity")).toHaveValue("0.25"));
+      const options = selectOptions("field-row0_type");
+      expect(options.CHARGEABLE).toBeEnabled();
+      expect(options.COMMERCIAL_GOODWILL).toBeEnabled();
+      expect(options.WARRANTY).toBeDisabled();
+      expect(options.SERVICE_OFFERING).toBeDisabled();
+      expect(options.SPECIAL_CONTRACT).toBeDisabled();
+      expect(autocompleteValidation.current.row0_partNumber).toBe(true);
+      expect(sparePartNotBelongsToTool.current.row0_partNumber).toBe(false);
+      expect(
+        validateByAction({
+          errors: {},
+          mandatoryFields: [],
+          values: { row0_quantity: "0.25" },
+          fields: [{ ...quantityField, minValue: 1 }],
+          valueRangesRef: fieldValueRanges,
+          t: (key) => key,
+        }),
+      ).toEqual({});
+    });
+
     it("always disables the unit price field", () => {
       renderRow({ row0_position: "SP", row0_type: "CHARGEABLE" }, [], "GROSS_PRICE");
 
@@ -1989,33 +2125,22 @@ describe("SparePartsRow current row behavior", () => {
       expect(screen.getByTestId("field-row0_quantity")).toBeEnabled();
     });
 
-    it("locks part number and description on rows with hard-coded autofill (LA)", () => {
-      renderRow(
-        { row0_position: "LA", row0_type: "CHARGEABLE" },
-        [],
-        "GROSS_PRICE",
-        {},
-        ELIGIBLE_WARRANTY_PANEL_INFO,
-        { fields: [...rowFields, descriptionField] },
-      );
+    it.each(["LA", "FR", "PC"])(
+      "locks part number and description on rows with hard-coded autofill (%s)",
+      (position) => {
+        renderRow(
+          { row0_position: position, row0_type: "CHARGEABLE" },
+          [],
+          "GROSS_PRICE",
+          {},
+          ELIGIBLE_WARRANTY_PANEL_INFO,
+          { fields: [...rowFields, descriptionField] },
+        );
 
-      expect(screen.getByTestId("field-row0_partNumber")).toBeDisabled();
-      expect(screen.getByTestId("field-row0_description")).toBeDisabled();
-    });
-
-    it("keeps part number and description editable on automatic rows without autofill (PC)", () => {
-      renderRow(
-        { row0_position: "PC", row0_type: "CHARGEABLE" },
-        [],
-        "GROSS_PRICE",
-        {},
-        ELIGIBLE_WARRANTY_PANEL_INFO,
-        { fields: [...rowFields, descriptionField] },
-      );
-
-      expect(screen.getByTestId("field-row0_partNumber")).toBeEnabled();
-      expect(screen.getByTestId("field-row0_description")).toBeEnabled();
-    });
+        expect(screen.getByTestId("field-row0_partNumber")).toBeDisabled();
+        expect(screen.getByTestId("field-row0_description")).toBeDisabled();
+      },
+    );
 
     it("keeps part number and description editable on PN rows without autofill", () => {
       renderRow(

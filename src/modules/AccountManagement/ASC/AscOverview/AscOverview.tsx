@@ -42,6 +42,7 @@ import {
   mapPricing,
   mapReimbursement,
   shouldShowAddLaborRuleButton,
+  shouldShowSpecialMaterialsConfiguration,
   updateLaborExchangeSections,
   updateLaborRepairSections,
   updateFreightSections,
@@ -160,14 +161,21 @@ function AscOverview() {
   const ascOverviewFormConfig =
     uiConfiguration?.forms.find((form) => form.name === "ASCOverview") || null;
   const ascOverviewForm = useMemo(() => {
-    if (!ascOverviewFormConfig || shouldShowFreightPackagingConfiguration(countryConfiguration)) {
+    const showFreightPackaging = shouldShowFreightPackagingConfiguration(countryConfiguration);
+    const showSpecialMaterials = shouldShowSpecialMaterialsConfiguration(
+      countryConfiguration?.diagnosticsConfiguration?.addSpecialMaterialsAllowed,
+    );
+
+    if (!ascOverviewFormConfig || (showFreightPackaging && showSpecialMaterials)) {
       return ascOverviewFormConfig;
     }
 
     return {
       ...ascOverviewFormConfig,
       sections: ascOverviewFormConfig.sections.filter(
-        (section) => section.name !== "freightAndPackagingConfiguration",
+        (section) =>
+          (section.name !== "freightAndPackagingConfiguration" || showFreightPackaging) &&
+          (section.name !== "specialMaterialsConfiguration" || showSpecialMaterials),
       ),
     };
   }, [ascOverviewFormConfig, countryConfiguration]);
@@ -309,6 +317,7 @@ function AscOverview() {
         }) || null,
       reimbursementCreateOn: asc.reimbursementCreateOn,
       reimbursementPeriodType: asc.reimbursementPeriodType,
+      toggleSpecialMaterials: asc.isSpecialMaterialsAllowed ?? false,
       ...mapFreightPackagingToggleValues(asc.freightCostDetails, asc.packagingCostDetails),
       ...getCostRadioValuesFromLimits(asc.freightCostDetails?.limits, "Freight"),
       ...getCostInputValuesFromLimits(asc.freightCostDetails?.limits, undefined, "Freight"),
@@ -443,6 +452,11 @@ function AscOverview() {
         currencySymbol: asc.currencySymbol,
         currency: asc.currency,
         reimbursementType: "DIRECT_SHIPMENT",
+        isSpecialMaterialsAllowed:
+          formValues.toggleSpecialMaterials ??
+          initialFormValues.toggleSpecialMaterials ??
+          asc.isSpecialMaterialsAllowed ??
+          false,
         laborCostMethod: mapLaborCostDetailsToApiPayload(
           compatibleLaborCostConfig,
           formValues,

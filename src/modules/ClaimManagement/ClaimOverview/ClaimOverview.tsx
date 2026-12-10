@@ -43,11 +43,7 @@ import {
 import { useResourceUIConfiguration } from "hooks/useUIConfiguration";
 import { User } from "types/user.type";
 import { useClaimDecisionPermissions } from "hooks/useClaimDecisionPermissions";
-import {
-  hasWarrantyOrProServiceItems,
-  ImportedMaterial,
-  useDiagnosticsManager,
-} from "hooks/useDiagnosticsManager";
+import { hasWarrantyOrProServiceItems, useDiagnosticsManager } from "hooks/useDiagnosticsManager";
 import { useClaimMaterialsManager } from "hooks/useClaimMaterialsManager";
 import { DiagnosticsContext } from "modules/JobManagement/JobOverview/DiagnosticsContext";
 import { ClaimContext } from "./ClaimContext";
@@ -57,6 +53,7 @@ import {
 } from "components/generics/Action/actionDependency";
 import ActivityIndicatorWithDelay from "../../../components/ui/ActivityIndicatorWithDelay/ActivityIndicatorWithDelay";
 import AddSpecialMaterialModal from "modules/JobManagement/JobOverview/AddSpecialMaterialModal/AddSpecialMaterialModal";
+import { SpecialMaterial } from "modules/JobManagement/JobOverview/AddSpecialMaterialModal/SpecialMeterialItem/SpecialMaterialItem";
 import ExplosionDrawingModal from "modules/JobManagement/JobOverview/ExplosionDiagram/ExplosionDrawingModal";
 import { PositionItem } from "modules/JobManagement/JobOverview/ExplosionDiagram/ExplosionDrawing.types";
 import { MessagesContext } from "contexts/messagescontext";
@@ -821,7 +818,16 @@ export default function ClaimOverview() {
       if (isRefreshingPurchaseDate) return;
 
       await handleActionWithValidation("onRequestApproval", formValues, helpers, async () => {
-        if (currentStatus === "REVISED" && !claimData?.job?.asset?.purchaseDate?.trim()) {
+        const hasWarrantyOrProServiceItem = hasWarrantyOrProServiceItems(
+          getClaimSparePartsAreas(tabs).flatMap((area) => area.fields),
+          formValues,
+        );
+
+        if (
+          currentStatus === "REVISED" &&
+          hasWarrantyOrProServiceItem &&
+          !claimData?.job?.asset?.purchaseDate?.trim()
+        ) {
           scrollToTop();
           setMessages((prev) => [
             ...prev,
@@ -830,11 +836,6 @@ export default function ClaimOverview() {
           if (claimData?.jobId) setIsPurchaseDateModalOpen(true);
           return;
         }
-
-        const hasWarrantyOrProServiceItem = hasWarrantyOrProServiceItems(
-          allFields ?? [],
-          formValues,
-        );
 
         if (hasWarrantyOrProServiceItem) {
           let errorMessage: string | undefined;
@@ -906,7 +907,7 @@ export default function ClaimOverview() {
       currentStatus,
       isRefreshingPurchaseDate,
       handleActionWithValidation,
-      allFields,
+      tabs,
       claimFullData?.jobType,
       claimData?.job?.asset?.attachments,
       claimData?.job?.asset?.purchaseDate,
@@ -930,8 +931,15 @@ export default function ClaimOverview() {
   );
 
   const handleAddSpecialMaterials = useCallback(
-    (items: ImportedMaterial[]) => {
-      addMaterialsToForm(items);
+    (items: SpecialMaterial[]) => {
+      addMaterialsToForm(
+        items.map((item) => ({
+          partNumber: item.partNumber,
+          description: item.partName,
+          unitPrice: null,
+          origin: "specialMaterial" as const,
+        })),
+      );
       hasClaimChangesRef.current = true;
       arePricesValidatedRef.current = false;
     },

@@ -75,6 +75,8 @@ export enum DocumentType {
   COST_ESTIMATE_PDF = "cost_estimate_pdf",
   ORDER_RECEIPT_PDF = "order_receipt_pdf",
   REIMBURSEMENT_RECEIPT_PDF = "reimbursement_receipt_pdf",
+  FREIGHT_COST_INVOICE = "freight_cost_invoice",
+  DISPLAYED_TOOL_APPROVAL = "displayed_tool_approval",
 }
 export const DOCUMENT_TYPES: readonly DocumentType[] = Object.freeze(Object.values(DocumentType));
 

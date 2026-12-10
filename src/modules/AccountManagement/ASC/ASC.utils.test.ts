@@ -12,10 +12,19 @@ import {
   updateLaborExchangeSections,
   updateFreightSections,
   updatePackagingSections,
+  shouldShowSpecialMaterialsConfiguration,
 } from "./ASC.utils";
 import { ServiceCenter } from "../../../api/services/serviceCenters/serviceCenters.types";
 
 describe("ASC.utils", () => {
+  describe("shouldShowSpecialMaterialsConfiguration", () => {
+    it("hides the section only when special materials are explicitly disallowed", () => {
+      expect(shouldShowSpecialMaterialsConfiguration(false)).toBe(false);
+      expect(shouldShowSpecialMaterialsConfiguration(true)).toBe(true);
+      expect(shouldShowSpecialMaterialsConfiguration(undefined)).toBe(true);
+    });
+  });
+
   describe("mapFreightPackagingToggleValues", () => {
     it("uses saved ASC values ahead of service-cost defaults", () => {
       expect(

@@ -173,6 +173,7 @@ const baseAsc = (
   laPriceChargeable: 1,
   frPriceChargeable: 1,
   pkPriceChargeable: 1,
+  isSpecialMaterialsAllowed: false,
   ...overrides,
 });
 

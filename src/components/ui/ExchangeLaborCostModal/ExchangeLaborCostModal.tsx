@@ -1,5 +1,5 @@
-import { Button, Dialog } from "@bosch/react-frok";
-import { useEffect } from "react";
+import { Button, Dialog, Notification } from "@bosch/react-frok";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormikContext } from "formik";
 import "./ExchangeLaborCostModal.scss";
@@ -15,6 +15,7 @@ import { HeaderUserData } from "@/api/services/header/action";
 import GenericForm from "@/components/generics/Form/GenericForm.types";
 import { LaborCostMethod } from "../../../api/services/laborCost/laborCost";
 import { LaborCostMethod as ServiceCenterLaborCostMethod } from "../../../api/services/serviceCenters/serviceCenters.types";
+import { MAX_LABOR_UNIT } from "../RepairLaborCostMatrixModal/RepairLaborCostMatrixModal.validation";
 
 interface ExchangeLaborCostModalProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ function ExchangeLaborCostModal({
 }: Readonly<ExchangeLaborCostModalProps>) {
   const { t } = useTranslation("translation", { keyPrefix: "app" });
   const { values, setFieldValue } = useFormikContext<Record<string, unknown>>();
+  const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
 
   const queryClient = useQueryClient();
   const user = queryClient.getQueryData<HeaderUserData>(["user"]);
@@ -52,6 +54,13 @@ function ExchangeLaborCostModal({
     laborExchangeArea?.fields.find((field) => field.name === "infoExchangeLaborCost") || null;
 
   const exchangeRuleMethod = getExchangeRuleMethod(currentExchangeMethod, currentExchangeLaborRule);
+  const hasLaborUnitAboveMaximum = tableData.some((_, rowIndex) =>
+    [
+      values[`sparePartLaborUnits_${currentExchangeLaborRule}_${rowIndex}`],
+      values[`newToolExchangeLaborUnits_${currentExchangeLaborRule}_${rowIndex}`],
+      values[`accessoryLaborUnits_${currentExchangeLaborRule}_${rowIndex}`],
+    ].some((value) => Number(value) > MAX_LABOR_UNIT),
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -79,6 +88,12 @@ function ExchangeLaborCostModal({
   }, [isOpen, setFieldValue, tableData, t, currentExchangeLaborRule]);
 
   const handleSave = () => {
+    if (hasLaborUnitAboveMaximum) {
+      setHasAttemptedSave(true);
+      return;
+    }
+
+    setHasAttemptedSave(false);
     const updatedTableData = tableData.map((row, rowIndex) => {
       const sparePartLaborUnit =
         values[`sparePartLaborUnits_${currentExchangeLaborRule}_${rowIndex}`];
@@ -108,6 +123,12 @@ function ExchangeLaborCostModal({
       data-testid="exchange-labor-cost-modal"
       onClose={onClose}
     >
+      {hasAttemptedSave && hasLaborUnitAboveMaximum && (
+        <Notification type="error">
+          {t("exchangeLaborUnitsMaxValueValidation", { maxValue: MAX_LABOR_UNIT })}
+        </Notification>
+      )}
+
       <p>{t("infoLaborCostRuleChange")}</p>
 
       <div className="area-fields labor-cost-per-unit-popup--wrapper">

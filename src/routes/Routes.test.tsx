@@ -54,6 +54,12 @@ vi.mock("modules/ClaimManagement/ClaimOverview/ClaimOverview", () => ({
   default: () => React.createElement("div", { "data-testid": "claim-overview" }),
 }));
 vi.mock("hooks/useHasPermission", () => ({ useHasPermission: vi.fn().mockReturnValue(true) }));
+vi.mock(
+  "../modules/SystemConfiguration/SpecialMaterialConfiguration/SpecialMaterialsConfiguration",
+  () => ({
+    default: () => React.createElement("div", { "data-testid": "special-materials" }),
+  }),
+);
 
 import AppRoutes from "./Routes";
 import { useHasPermission } from "hooks/useHasPermission";
