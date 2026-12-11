@@ -240,7 +240,7 @@ describe("getCustomerByEmail", () => {
     const result = await getCustomerByEmail("ASC01", "john.doe@example.com");
     expect(result).toEqual(mockCustomers);
     expect(mockGet).toHaveBeenCalledWith("/search/ASC01", {
-      params: { email: "john.doe@example.com" },
+      params: { primaryEmail: "john.doe@example.com" },
     });
   });
 

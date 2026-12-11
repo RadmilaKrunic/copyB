@@ -57,7 +57,7 @@ export const getCustomerByEmail = async (
   ascId: string,
   email: string,
 ): Promise<Customer[] | null> => {
-  return searchCustomers(ascId, { email }, "Error fetching customer by email:");
+  return searchCustomers(ascId, { primaryEmail: email }, "Error fetching customer by email:");
 };
 
 export const getCustomerByDealershipName = async (

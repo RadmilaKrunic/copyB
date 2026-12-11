@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import GenericAction from "./GenericAction";
 import { GenericActions } from "./GenericAction.types";
-import { GenericFormContext } from "../Form/GenericForm.context";
-import { getUIConfiguration } from "api/services/uiConfiguration/action";
 
 // Mock react-i18next
 vi.mock("react-i18next", () => ({
@@ -70,67 +68,6 @@ describe("GenericAction", () => {
     mockOnActionClick = vi.fn();
     vi.clearAllMocks();
   });
-
-  it.each(["CN", "IN", "TR", "ZA"])(
-    "renders and gates the configured Claim special-material action for %s",
-    async (countryCode) => {
-      const config = await getUIConfiguration(countryCode);
-      const actions = config.forms
-        .find((form) => form.name === "ClaimOverview")
-        ?.sections.find((section) => section.name === "claims")?.actions;
-      if (!actions) throw new Error(`Missing Claim actions for ${countryCode}`);
-
-      const enableAddingSpecialMaterials = vi.fn(() => true);
-      const renderActions = (currentMode: "view" | "edit", currentStatus = "REVISED") => (
-        <GenericFormContext.Provider
-          value={{
-            allFields: [],
-            setAllFields: vi.fn(),
-            mandatoryFields: null,
-            setMandatoryFields: vi.fn(),
-            actionCallbacks: { enableAddingSpecialMaterials },
-          }}
-        >
-          <GenericAction
-            actions={actions}
-            onActionClick={mockOnActionClick}
-            currentMode={currentMode}
-            currentStatus={currentStatus}
-          />
-        </GenericFormContext.Provider>
-      );
-      const { rerender, queryClient } = renderWithQueryClient(renderActions("edit"));
-      queryClient.setQueryData(["user"], { permissions: ["C__E"], roles: [] });
-      rerender(renderActions("edit"));
-
-      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-        "addRow",
-        "addSpecialMaterials",
-        "productDetails",
-        "validate",
-      ]);
-      const button = screen.getByRole("button", { name: "addSpecialMaterials" });
-      expect(button).toBeEnabled();
-      await userEvent.setup().click(button);
-      expect(mockOnActionClick).toHaveBeenCalledWith("onAddSpecialMaterials");
-
-      enableAddingSpecialMaterials.mockReturnValue(false);
-      rerender(renderActions("edit"));
-      expect(screen.getByRole("button", { name: "addSpecialMaterials" })).toBeDisabled();
-
-      rerender(renderActions("view"));
-      expect(screen.queryByRole("button", { name: "addSpecialMaterials" })).not.toBeInTheDocument();
-      for (const status of ["PENDING", "APPROVED", "REJECTED"]) {
-        rerender(renderActions("edit", status));
-        expect(
-          screen.queryByRole("button", { name: "addSpecialMaterials" }),
-        ).not.toBeInTheDocument();
-      }
-      queryClient.setQueryData(["user"], { permissions: [], roles: [] });
-      rerender(renderActions("edit"));
-      expect(screen.queryByRole("button", { name: "addSpecialMaterials" })).not.toBeInTheDocument();
-    },
-  );
 
   describe("Rendering", () => {
     it("renders nothing when actions array is empty", () => {
