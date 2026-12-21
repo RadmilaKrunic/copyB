@@ -2377,28 +2377,22 @@ describe("ClaimOverview tab content states", () => {
     expect(lastSection().currentMode).toBe("edit");
   });
 
-  it.each(["TR", "ZA"])("disables claim data and summary areas in edit mode for %s", (country) => {
-    h.userCountry = country;
-    renderClaim();
+  it.each(["TR", "ZA", "IN", "CN", "PL"])(
+    "disables claim data and summary areas in edit mode for %s",
+    (country) => {
+      h.userCountry = country;
+      renderClaim();
 
-    clickAction("onEditClaim");
+      clickAction("onEditClaim");
 
-    const areas = lastSection().section.areas as any[];
-    const byName = (name: string) => areas.find((a) => a.name === name);
-    expect(byName("claimData").isDisabled).toBe(true);
-    expect(byName("claimData").fields.every((f: any) => f.isDisabled)).toBe(true);
-    expect(byName("claimDiagnosticsSummary").isDisabled).toBe(true);
-    expect(byName("otherArea").isDisabled).toBeUndefined();
-  });
-
-  it("leaves all areas untouched in edit mode for other countries", () => {
-    renderClaim();
-
-    clickAction("onEditClaim");
-
-    const areas = lastSection().section.areas as any[];
-    expect(areas.find((a) => a.name === "claimData").isDisabled).toBeUndefined();
-  });
+      const areas = lastSection().section.areas as any[];
+      const byName = (name: string) => areas.find((a) => a.name === name);
+      expect(byName("claimData").isDisabled).toBe(true);
+      expect(byName("claimData").fields.every((f: any) => f.isDisabled)).toBe(true);
+      expect(byName("claimDiagnosticsSummary").isDisabled).toBe(true);
+      expect(byName("otherArea").isDisabled).toBeUndefined();
+    },
+  );
 
   it("disables non-notes tabs when every action is disabled", () => {
     h.areAllActionsDisabled.mockReturnValue(true);

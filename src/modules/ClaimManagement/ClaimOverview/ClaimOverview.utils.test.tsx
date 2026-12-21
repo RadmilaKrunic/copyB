@@ -13,6 +13,7 @@ import {
   withClaimPriceSummaries,
   withClaimRecalculateActions,
   withClaimValidateMandatoryFields,
+  withReadOnlyClaimEditAreas,
 } from "./ClaimOverview.utils";
 import type GenericForm from "components/generics/Form/GenericForm.types";
 import type Area from "components/generics/Area/GenericArea.types";
@@ -308,5 +309,32 @@ describe("withClaimPriceSummaries", () => {
     expect(withClaimPriceSummaries({ claimPriceSummaryDetailed: { byJobType: [] } })).toEqual({
       claimPriceSummaryDetailed: { byJobType: [] },
     });
+  });
+});
+
+describe("withReadOnlyClaimEditAreas", () => {
+  const field = (name: string): Field => ({ name, label: name, type: "text", isDisabled: false });
+  const area = (name: string): Area => ({
+    name,
+    label: "",
+    position: 1,
+    fields: [field(`${name}_a`), field(`${name}_b`)],
+    dependFieldCondition: "",
+    dependentFields: [],
+    actions: null,
+    isSubArea: false,
+    isDisabled: false,
+  });
+
+  it.each(["claimData", "claimDiagnosticsSummary"])("disables %s and all its fields", (name) => {
+    const [result] = withReadOnlyClaimEditAreas([area(name)]);
+    expect(result.isDisabled).toBe(true);
+    expect(result.fields.every((f) => f.isDisabled === true)).toBe(true);
+  });
+
+  it("leaves spare-part rows and other areas untouched", () => {
+    const rows = area("claimSpareParts#0");
+    const [result] = withReadOnlyClaimEditAreas([rows]);
+    expect(result).toBe(rows);
   });
 });

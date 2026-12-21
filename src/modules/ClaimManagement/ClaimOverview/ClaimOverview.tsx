@@ -73,6 +73,7 @@ import {
   withClaimPriceSummaries,
   withClaimRecalculateActions,
   withClaimValidateMandatoryFields,
+  withReadOnlyClaimEditAreas,
 } from "./ClaimOverview.utils";
 import {
   buildRecalculationChange,
@@ -1417,12 +1418,6 @@ export default function ClaimOverview() {
   };
 
   /** For TR/ZA: disable all fields in a given area (used for claimData + summary). */
-  const disableAllFieldsInArea = (area: (typeof tabs)[0]["areas"][0]) => ({
-    ...area,
-    isDisabled: true,
-    fields: area.fields.map((f) => ({ ...f, isDisabled: true })),
-  });
-
   const renderTabContent = (isFormReadOnly: boolean) => {
     return (
       <section>
@@ -1440,19 +1435,9 @@ export default function ClaimOverview() {
               const fieldsDisabled = !isClaimEditMode;
               const sectionWithFields = setSectionDisabledState(tab, fieldsDisabled);
 
-              // For TR/ZA in edit mode: claimData (dropdowns) and summary area must stay
-              // ClaimSparePartsRow.applyFieldPermissions via countryCode).
-              const isCountryWithRestrictedEdit =
-                isClaimEditMode &&
-                (userData?.countryCode === "TR" || userData?.countryCode === "ZA");
-
-              const finalAreas = isCountryWithRestrictedEdit
-                ? sectionWithFields.areas.map((area) => {
-                    const shouldDisableArea =
-                      area.name === "claimData" || area.name === "claimDiagnosticsSummary";
-                    return shouldDisableArea ? disableAllFieldsInArea(area) : area;
-                  })
-                : sectionWithFields.areas;
+              // Claim data (dropdowns) and summary stay read-only in edit mode for every
+              // country; only the spare-part rows can change.
+              const finalAreas = withReadOnlyClaimEditAreas(sectionWithFields.areas);
 
               tabWithDisabledState = {
                 ...sectionWithFields,

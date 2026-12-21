@@ -129,6 +129,27 @@ export const getClaimSparePartsAreas = (tabs: Section[]): Area[] =>
  * Claim areas in job diagnostics order: rows, summary, then archived rows. The UI config gives
  * archived rows and the summary the same position, so archived rows move after every other area.
  */
+/**
+ * Claim edit only changes spare-part rows: the claim data dropdowns (action type, job type,
+ * type of use, fault code) and the summary stay read-only for every country.
+ */
+const READ_ONLY_CLAIM_EDIT_AREAS: ReadonlySet<string> = new Set([
+  "claimData",
+  "claimDiagnosticsSummary",
+]);
+
+/** Disables the claim data and summary areas (and all their fields). */
+export const withReadOnlyClaimEditAreas = (areas: Area[]): Area[] =>
+  areas.map((area) =>
+    READ_ONLY_CLAIM_EDIT_AREAS.has(area.name)
+      ? {
+          ...area,
+          isDisabled: true,
+          fields: area.fields.map((field) => ({ ...field, isDisabled: true })),
+        }
+      : area,
+  );
+
 export const orderClaimAreasLikeDiagnostics = (areas: Area[]): Area[] => {
   const isArchived = (a: Area) => a.name.includes("claimArchivedSpareParts");
   if (!areas.some(isArchived)) return areas;
