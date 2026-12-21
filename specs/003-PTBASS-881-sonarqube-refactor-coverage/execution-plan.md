@@ -3,7 +3,7 @@
 ## Target repo
 
 **Service:** BASS-Next Web  
-**Path:** `C:\Projects\Bass\bassnext.web`  
+**Path:** repository root  
 **Area:** Frontend (FE)  
 **Stack:** React 19 + TypeScript + Vite + Vitest + React Testing Library
 
@@ -193,7 +193,7 @@ describe("fetchReimbursements", () => {
 ### Checkpoint 1: Extract shared DateChangeObserver component
 
 **Context:**  
-Service: BASS-Next Web (`C:\Projects\Bass\bassnext.web`)  
+Service: BASS-Next Web (repository root)  
 Spec files: `business-behavior-spec.md` (Scenario: Extract duplicated DateChangeObserver component)  
 Current state: DateChangeObserver duplicated in 3 files with identical logic except sessionStorage keys
 

@@ -38,3 +38,7 @@ IMPLEMENTATION_CONSISTENCY_SUMMARY.md
 oss-bundle.json
 
 spikes/
+
+# Claude Code machine-specific settings (personal paths, local permissions)
+.claude/settings.local.json
+CLAUDE.local.md

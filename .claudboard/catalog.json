@@ -2,8 +2,8 @@
   "schema_version": "1",
   "generated_at": "2026-07-01T00:00:00Z",
   "from_audit": false,
-  "repo": "C:\\Projects\\Bass\\bassnext.web",
-  "umbrella_root": "C:\\Projects\\Bass\\bassnext.web",
+  "repo": ".",
+  "umbrella_root": ".",
   "mode": "single-project",
   "stacks": [
     {

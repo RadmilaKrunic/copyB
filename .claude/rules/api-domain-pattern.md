@@ -40,6 +40,8 @@ import { API_TIMEOUTS } from "api/axios-client/timeouts";
 const filesAxiosClient = createApiClient({ basePath: "/v1/files", timeout: API_TIMEOUTS.LONG });
 ```
 
+Paths are relative to the client's base URL: never prefix `import.meta.env.VITE_API_BASE_URL`. A path outside a domain's `basePath` goes through a root `createApiClient()` (see `orders.ts`: `/v1/manufacture-date`, `/v1/spare-parts/search`, `/v1/jobs/warranty-check`).
+
 Tiers: `DEFAULT` 30s, `LONG` 2 min (uploads, exports, reports), `EXTENDED` 5 min (long-running server jobs). One slow endpoint only -> per-request `{ timeout: API_TIMEOUTS.LONG }` on `axiosClient`. No hardcoded timeout numbers.
 
 ## action.ts — Raw API Calls

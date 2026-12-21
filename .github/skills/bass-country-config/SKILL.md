@@ -13,7 +13,7 @@ description: "CountryConfig consumption: diagnostics rules, allowed positions, q
 ## Shape (`diagnosticsConfiguration`)
 
 - `discountBase?: "GROSS_PRICE" | "NET_PRICE"` — managers default `NET_PRICE` when absent.
-- `addSpecialMaterialsAllowed: boolean`.
+- `addSpecialMaterialsAllowed: boolean` -> job "add special materials" shows only when true and the repair answer is not locked (`showAddSpecialMaterials` in `actionCallbacks`).
 - `rules[]: { actionType, jobType, rule: { automaticRows: string[], allowedPositions: AllowedPosition[] } }`.
 - `AllowedPosition: { position, minCount, maxCount, unitPriceSource, quantity: { quantitySource: DEFAULT | FAULT_CODES | USER, defaultQuantity } }`.
 

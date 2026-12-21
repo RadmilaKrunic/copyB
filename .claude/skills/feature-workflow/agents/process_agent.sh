@@ -1,8 +1,30 @@
 #!/bin/bash
-# Process a single agent template file
+# Process a single agent template file.
+#
+# Usage:
+#   CLAUDBOARD_TEMPLATE_DIR=<dir> bash process_agent.sh
+#   bash process_agent.sh <template-dir> [output-dir]
+#
+# <template-dir>: the claudboard plugin's
+#   skills/claudboard-workflow/references/feature-workflow.template/agents folder
+#   (inside your ~/.claude/plugins/cache/claudboard/... install).
+# [output-dir]: defaults to this script's own folder
+#   (.claude/skills/feature-workflow/agents), so it works from any clone.
+set -euo pipefail
 
-TEMPLATE_DIR="C:/Users/RNR9FE/.claude/plugins/cache/claudboard/claudboard/4.0.0-beta.14/skills/claudboard-workflow/references/feature-workflow.template/agents"
-OUTPUT_DIR="C:/Projects/Bass/bassnext.web/.claude/skills/feature-workflow/agents"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEMPLATE_DIR="${1:-${CLAUDBOARD_TEMPLATE_DIR:-}}"
+OUTPUT_DIR="${2:-${CLAUDBOARD_AGENTS_OUTPUT_DIR:-$SCRIPT_DIR}}"
+
+if [ -z "$TEMPLATE_DIR" ]; then
+    echo "error: template dir not set; pass it as the first argument or set CLAUDBOARD_TEMPLATE_DIR" >&2
+    exit 1
+fi
+if [ ! -d "$TEMPLATE_DIR" ]; then
+    echo "error: template dir not found: $TEMPLATE_DIR" >&2
+    exit 1
+fi
+mkdir -p "$OUTPUT_DIR"
 
 PREAMBLE="You are a scoped sub-agent. Execute the action specified by the \`action\`
 field of the INPUT CONTEXT block your caller provides. Your tool access is
@@ -32,8 +54,10 @@ process_file() {
     content=$(echo "$content" | perl -0777 -pe 's/<!-- IF \w+ -->.*?<!-- ENDIF -->//gs')
     
     # Expand INCLUDE directives
-    content=$(echo "$content" | sed "s|{{INCLUDE references/agent-preamble.md}}|$PREAMBLE|g")
-    content=$(echo "$content" | sed "s|{{INCLUDE references/agent-context-loading.md}}|$CONTEXT_LOADING|g")
+    # (perl, not sed: the included blocks span several lines)
+    content=$(echo "$content" | PREAMBLE="$PREAMBLE" CONTEXT_LOADING="$CONTEXT_LOADING" perl -0777 -pe '
+        s/\{\{INCLUDE references\/agent-preamble\.md\}\}/$ENV{PREAMBLE}/g;
+        s/\{\{INCLUDE references\/agent-context-loading\.md\}\}/$ENV{CONTEXT_LOADING}/g')
     
     # Replace variables
     content=$(echo "$content" | sed 's/{{PROJECT_NAME}}/bassnext.web/g')
