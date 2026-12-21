@@ -1,6 +1,6 @@
 ---
 generated_at: "2026-07-01T00:00:00Z"
-repo: "C:\\Projects\\Bass\\bassnext.web"
+repo: "."
 version: "2.1.0"
 mode: "single-project"
 ---

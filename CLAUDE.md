@@ -34,5 +34,6 @@ Claude Code entry point for BASS-Next Web. Shared rules live in one place so Cop
 ## Claude-only notes
 
 - Commands, commits, i18n, architecture: see imported file. Do not duplicate them here.
-- `.claude/settings.local.json` holds machine-specific permissions; keep personal paths out of shared files.
+- `.claude/settings.local.json` holds machine-specific permissions and is gitignored (never commit it); keep personal paths out of shared files.
+- `.claude/skills/feature-workflow/agents/process_agent.sh` takes the claudboard template dir as arg 1 or `CLAUDBOARD_TEMPLATE_DIR`; output defaults to its own folder.
 - `.claudboard/catalog.json` drives claudboard `/analyse` -> `/generate`. Regenerating overwrites hand-fixed rules/skills; re-check them against code after any regeneration.
