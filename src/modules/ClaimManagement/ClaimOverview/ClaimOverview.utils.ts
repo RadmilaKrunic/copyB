@@ -125,6 +125,32 @@ export const getClaimSparePartsAreas = (tabs: Section[]): Area[] =>
       !a.name.includes("claimArchivedSpareParts"),
   );
 
+const isClaimRowsArea = (area: Area): boolean =>
+  area.name.includes("claimSpareParts") || area.name.includes("claimArchivedSpareParts");
+
+/**
+ * Claim edit mode works like the job diagnostic tab: nothing is force-enabled except the
+ * spare-part rows (ClaimSparePartsRow then applies the row rules). Every other area keeps its
+ * UI-config state, so claim data (action type, job type, type of use, fault code) and the
+ * summary, disabled in the UI config, stay read-only.
+ */
+export const withClaimEditState = (section: Section): Section => ({
+  ...section,
+  isDisabled: false,
+  areas: section.areas.map((area) =>
+    isClaimRowsArea(area)
+      ? {
+          ...area,
+          isDisabled: false,
+          fields: area.fields.map((field) => ({
+            ...field,
+            isDisabled: Boolean(field.alwaysDisabled),
+          })),
+        }
+      : { ...area, isDisabled: area.fields.length > 0 && area.fields.every((f) => f.isDisabled) },
+  ),
+});
+
 /**
  * Claim areas in job diagnostics order: rows, summary, then archived rows. The UI config gives
  * archived rows and the summary the same position, so archived rows move after every other area.

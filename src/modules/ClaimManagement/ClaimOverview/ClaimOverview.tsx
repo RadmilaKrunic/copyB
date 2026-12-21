@@ -70,6 +70,7 @@ import {
   hasRecalculationErrors,
   makeFieldGetter,
   orderClaimAreasLikeDiagnostics,
+  withClaimEditState,
   withClaimPriceSummaries,
   withClaimRecalculateActions,
   withClaimValidateMandatoryFields,
@@ -1416,13 +1417,6 @@ export default function ClaimOverview() {
     });
   };
 
-  /** For TR/ZA: disable all fields in a given area (used for claimData + summary). */
-  const disableAllFieldsInArea = (area: (typeof tabs)[0]["areas"][0]) => ({
-    ...area,
-    isDisabled: true,
-    fields: area.fields.map((f) => ({ ...f, isDisabled: true })),
-  });
-
   const renderTabContent = (isFormReadOnly: boolean) => {
     return (
       <section>
@@ -1436,28 +1430,16 @@ export default function ClaimOverview() {
             let tabWithDisabledState;
             if (isClaimsTab) {
               // Always keep section.isDisabled = false so GenericAction (editClaim button) renders.
-              // Only disable fields when not in edit mode.
-              const fieldsDisabled = !isClaimEditMode;
-              const sectionWithFields = setSectionDisabledState(tab, fieldsDisabled);
-
-              // For TR/ZA in edit mode: claimData (dropdowns) and summary area must stay
-              // ClaimSparePartsRow.applyFieldPermissions via countryCode).
-              const isCountryWithRestrictedEdit =
-                isClaimEditMode &&
-                (userData?.countryCode === "TR" || userData?.countryCode === "ZA");
-
-              const finalAreas = isCountryWithRestrictedEdit
-                ? sectionWithFields.areas.map((area) => {
-                    const shouldDisableArea =
-                      area.name === "claimData" || area.name === "claimDiagnosticsSummary";
-                    return shouldDisableArea ? disableAllFieldsInArea(area) : area;
-                  })
-                : sectionWithFields.areas;
+              // View mode disables every field. Edit mode, like the job diagnostic tab, opens only
+              // the spare-part rows; claim data and summary keep their UI-config (disabled) state.
+              const sectionWithFields = isClaimEditMode
+                ? withClaimEditState(tab)
+                : setSectionDisabledState(tab, true);
 
               tabWithDisabledState = {
                 ...sectionWithFields,
                 isDisabled: false,
-                areas: orderClaimAreasLikeDiagnostics(finalAreas),
+                areas: orderClaimAreasLikeDiagnostics(sectionWithFields.areas),
               };
             } else if (isFormReadOnly && !isNotesTab) {
               tabWithDisabledState = setSectionDisabledState(tab, true);

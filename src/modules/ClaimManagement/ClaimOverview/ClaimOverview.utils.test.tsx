@@ -13,10 +13,12 @@ import {
   withClaimPriceSummaries,
   withClaimRecalculateActions,
   withClaimValidateMandatoryFields,
+  withClaimEditState,
 } from "./ClaimOverview.utils";
 import type GenericForm from "components/generics/Form/GenericForm.types";
 import type Area from "components/generics/Area/GenericArea.types";
 import type Field from "components/generics/Field/GenericField.types";
+import type Section from "components/generics/Section/GenericSection.types";
 import type { ClaimItem } from "./Claims.types";
 import type { SummaryPrice } from "modules/JobManagement/JobList/JobList.types";
 
@@ -308,5 +310,82 @@ describe("withClaimPriceSummaries", () => {
     expect(withClaimPriceSummaries({ claimPriceSummaryDetailed: { byJobType: [] } })).toEqual({
       claimPriceSummaryDetailed: { byJobType: [] },
     });
+  });
+});
+
+describe("withClaimEditState", () => {
+  const field = (name: string, overrides: Partial<Field> = {}): Field => ({
+    name,
+    label: name,
+    type: "text",
+    ...overrides,
+  });
+  const area = (name: string, fields: Field[]): Area => ({
+    name,
+    label: "",
+    position: 1,
+    fields,
+    dependFieldCondition: "",
+    dependentFields: [],
+    actions: null,
+    isSubArea: false,
+  });
+  const section = (areas: Area[]): Section => ({
+    name: "claims",
+    isHidden: false,
+    label: "claimDetails",
+    dependFieldCondition: "",
+    position: 1,
+    areas,
+    actions: null,
+    isSubSection: false,
+    isAccordion: false,
+    isTab: true,
+    isDisabled: true,
+  });
+  const byName = (result: Section, name: string): Area | undefined =>
+    result.areas.find((a) => a.name === name);
+
+  it("opens spare-part and archived rows, keeping alwaysDisabled fields closed", () => {
+    const result = withClaimEditState(
+      section([
+        area("claimSpareParts#0", [
+          field("qty", { isDisabled: true }),
+          field("id", { isDisabled: true, alwaysDisabled: true }),
+        ]),
+        area("claimArchivedSpareParts", [field("archivedQty", { isDisabled: true })]),
+      ]),
+    );
+
+    expect(result.isDisabled).toBe(false);
+    expect(byName(result, "claimSpareParts#0")?.isDisabled).toBe(false);
+    expect(byName(result, "claimSpareParts#0")?.fields.map((f) => f.isDisabled)).toEqual([
+      false,
+      true,
+    ]);
+    expect(byName(result, "claimArchivedSpareParts")?.fields[0].isDisabled).toBe(false);
+  });
+
+  it.each(["claimData", "claimDiagnosticsSummary"])(
+    "keeps the UI-config disabled %s area read-only",
+    (name) => {
+      const fields = [
+        field(`${name}_a`, { isDisabled: true }),
+        field(`${name}_b`, { isDisabled: true }),
+      ];
+      const result = withClaimEditState(section([area(name, fields)]));
+
+      expect(byName(result, name)?.isDisabled).toBe(true);
+      expect(byName(result, name)?.fields).toEqual(fields);
+    },
+  );
+
+  it("keeps an enabled UI-config field of another area enabled", () => {
+    const result = withClaimEditState(
+      section([area("other", [field("x", { isDisabled: false })])]),
+    );
+
+    expect(byName(result, "other")?.isDisabled).toBe(false);
+    expect(byName(result, "other")?.fields[0].isDisabled).toBe(false);
   });
 });
