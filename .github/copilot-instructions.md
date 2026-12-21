@@ -16,7 +16,7 @@ Workflow switches (reports, Jira, Confluence, Azure DevOps, Sonar, base branch) 
 - Read `.github/ai-workflow.yml` once per task; do not re-read unchanged files.
 - Load only the skill that matches the task (table below). Never load all skills.
 - Search (`grep`/symbol search) before reading; read whole functions, not whole files over 500 lines.
-- Large files, read by symbol, never in full: `JobOverview.tsx` (~2.8k lines), `useDiagnosticsManager.ts` (~2.1k), `ClaimOverview.tsx` (~1.7k), `GenericField.tsx` (~1.2k), `useClaimMaterialsManager.ts` (~0.9k), `generics/utils.ts` (~0.9k).
+- Large files, read by symbol, never in full: `JobOverview.tsx` (~2.8k lines), `useDiagnosticsManager.ts` (~2.1k), `ClaimOverview.tsx` (~1.6k), `GenericField.tsx` (~1.2k), `useClaimMaterialsManager.ts` (~0.9k), `generics/utils.ts` (~0.9k).
 - `memories/` (repo root) is not source: Copilot memory notes + a stale copy of `src/`. Never edit, search or import it; run Vitest with `--dir src`.
 - Report only when `reporting.enabled: true` (see `bass-reporting` skill). Default: no report.
 
