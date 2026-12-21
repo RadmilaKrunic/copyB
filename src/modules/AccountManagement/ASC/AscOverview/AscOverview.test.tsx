@@ -775,7 +775,20 @@ describe("AscOverview", () => {
         },
         packagingCostDetails: {
           isAllowed: false,
-          limits: [{ types: ["CHARGEABLE"] }],
+          limits: [
+            { types: ["WARRANTY"], l1: null, l2: null, l3: null },
+            {
+              types: ["CHARGEABLE"],
+              l1: {
+                lowestLimit: 20,
+                highestLimit: 20,
+                defaultValue: 20,
+                limitType: "FIXED_AMOUNT",
+              },
+              l2: null,
+              l3: null,
+            },
+          ],
         },
         laborCostMethod: MINIMAL_LABOR_COST_METHOD,
       },
@@ -826,13 +839,24 @@ describe("AscOverview", () => {
         isAllowed: true,
         limits: [
           {
-            types: ["CHARGEABLE"],
+            types: ["WARRANTY"],
             l1: {
               lowestLimit: 75,
               highestLimit: 75,
               defaultValue: 75,
               limitType: "FIXED_AMOUNT",
             },
+          },
+          {
+            types: ["CHARGEABLE"],
+            l1: {
+              lowestLimit: 20,
+              highestLimit: 20,
+              defaultValue: 20,
+              limitType: "FIXED_AMOUNT",
+            },
+            l2: null,
+            l3: null,
           },
         ],
       },

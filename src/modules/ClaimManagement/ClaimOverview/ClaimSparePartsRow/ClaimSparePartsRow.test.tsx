@@ -552,6 +552,38 @@ describe("ClaimSparePartsRow", () => {
   });
 
   describe("position options disabling", () => {
+    it("does not offer SM on a new claim row", () => {
+      const customFields = [
+        {
+          ...positionField,
+          options: [
+            { value: "SP", name: "SP" },
+            { value: "SM", name: "SM" },
+          ],
+        },
+        unitPriceField,
+      ];
+      renderRow({ customFields });
+
+      const posField = capturedPositionFields.find((f) => f.subtype === "diagnosticPosition");
+      expect(posField.options.map((option: { value: string }) => option.value)).toEqual(["", "SP"]);
+    });
+
+    it("keeps SM available on a row that already has the SM position", () => {
+      const customFields = [
+        { ...positionField, options: [{ value: "SP", name: "SP" }] },
+        unitPriceField,
+      ];
+      renderRow({ customFields, initialValues: { [positionFieldName]: "SM" } });
+
+      const posField = capturedPositionFields.find((f) => f.subtype === "diagnosticPosition");
+      expect(posField.options.map((option: { value: string }) => option.value)).toEqual([
+        "",
+        "SP",
+        "SM",
+      ]);
+    });
+
     it("falls back to positionDropdownOptions from context when the field defines no options", () => {
       mockUseClaimContext.mockReturnValue({
         ...baseClaimContext,

@@ -139,18 +139,27 @@ export const mapCostDetailsToPayload = (
   costDetails: { isAllowed: boolean; limits: CostLimit[] } | undefined,
   values: Record<string, unknown>,
   costType: CostConfigurationType,
-): { isAllowed: boolean; limits: CostLimit[] } => ({
-  isAllowed:
-    typeof values[COST_TOGGLE_FIELD_NAMES[costType]] === "boolean"
-      ? (values[COST_TOGGLE_FIELD_NAMES[costType]] as boolean)
-      : (costDetails?.isAllowed ?? false),
-  limits: (costDetails?.limits ?? []).map((limit) => ({
-    types: limit.types,
-    l1: mapFormValuesToCostLimit(values, costType, COST_LIMIT_LEVELS[0].fieldSuffix),
-    l2: mapFormValuesToCostLimit(values, costType, COST_LIMIT_LEVELS[1].fieldSuffix),
-    l3: mapFormValuesToCostLimit(values, costType, COST_LIMIT_LEVELS[2].fieldSuffix),
-  })),
-});
+): { isAllowed: boolean; limits: CostLimit[] } => {
+  const limits = costDetails?.limits ?? [];
+  const editableLimitIndex = limits.findIndex((limit) => !limit.types.includes("CHARGEABLE"));
+
+  return {
+    isAllowed:
+      typeof values[COST_TOGGLE_FIELD_NAMES[costType]] === "boolean"
+        ? (values[COST_TOGGLE_FIELD_NAMES[costType]] as boolean)
+        : (costDetails?.isAllowed ?? false),
+    limits: limits.map((limit, index) =>
+      index === editableLimitIndex
+        ? {
+            types: limit.types,
+            l1: mapFormValuesToCostLimit(values, costType, COST_LIMIT_LEVELS[0].fieldSuffix),
+            l2: mapFormValuesToCostLimit(values, costType, COST_LIMIT_LEVELS[1].fieldSuffix),
+            l3: mapFormValuesToCostLimit(values, costType, COST_LIMIT_LEVELS[2].fieldSuffix),
+          }
+        : limit,
+    ),
+  };
+};
 
 export const getCostRadioValuesFromLimits = (
   limits: CostLimit[] | undefined,

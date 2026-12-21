@@ -2112,6 +2112,10 @@ export default function JobOverview() {
 
   const showProductDetails = useCallback(() => !isRepairAnswerLocked, [isRepairAnswerLocked]);
   const showAddRow = useCallback(() => !isRepairAnswerLocked, [isRepairAnswerLocked]);
+  const showAddSpecialMaterials = useCallback(
+    () => !isRepairAnswerLocked && addSpecialMaterialsAllowed,
+    [isRepairAnswerLocked, addSpecialMaterialsAllowed],
+  );
   // The summary hides when a recalculation returns priceSummaryDetailed null. A validate / save
   // response, or a loaded diagnostic with rows, without one shows the total row with all
   // amounts 0 (isZeroSummaryShown).
@@ -2312,6 +2316,7 @@ export default function JobOverview() {
         enableProductDetails,
         showProductDetails,
         showAddRow,
+        showAddSpecialMaterials,
         enableValidate,
         enableGoToNextStep,
         enableHold,
@@ -2386,6 +2391,7 @@ export default function JobOverview() {
       enableProductDetails,
       showProductDetails,
       showAddRow,
+      showAddSpecialMaterials,
       enableValidate,
       enableGoToNextStep,
       enableHold,

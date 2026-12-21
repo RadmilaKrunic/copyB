@@ -192,6 +192,44 @@ describe("mapCostDetailsToPayload", () => {
       defaultValue: 33,
     });
   });
+
+  it("updates only the first non-chargeable limit and preserves chargeable limits", () => {
+    const chargeableLimit = {
+      types: ["CHARGEABLE"],
+      l1: { limitType: "FIXED_AMOUNT", lowestLimit: 20, highestLimit: 20, defaultValue: 20 },
+      l2: null,
+      l3: null,
+    };
+    const costDetails = {
+      isAllowed: true,
+      limits: [
+        {
+          types: ["WARRANTY", "COMMERCIAL_GOODWILL"],
+          l1: null,
+          l2: null,
+          l3: null,
+        },
+        chargeableLimit,
+      ],
+    };
+
+    const payload = mapCostDetailsToPayload(
+      costDetails,
+      {
+        typeOfCostFreightLevel1: "FIXED_COST",
+        freightCostType_defaultCostFixedLevel1: 100,
+      },
+      "Freight",
+    );
+
+    expect(payload.limits[0].l1).toEqual({
+      limitType: "FIXED_AMOUNT",
+      lowestLimit: 100,
+      highestLimit: 100,
+      defaultValue: 100,
+    });
+    expect(payload.limits[1]).toEqual(chargeableLimit);
+  });
 });
 
 describe("isCostConfigurationEnabled", () => {

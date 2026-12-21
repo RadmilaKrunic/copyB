@@ -9,6 +9,7 @@ import {
 import { AxiosResponse } from "axios";
 
 const ordersAxiosClient = createApiClient({ basePath: "/v1/orders" });
+const apiClient = createApiClient();
 
 export const getOrderById = async (orderId: string): Promise<Order | null> => {
   try {
@@ -37,9 +38,9 @@ export const createOrder = async (isDraft: boolean, order: Order): Promise<Order
 
 export const getManufacturedDate = async (serialNo: string): Promise<string | null> => {
   try {
-    const response: AxiosResponse<{ manufactureDate: string }> = await ordersAxiosClient.get<{
+    const response: AxiosResponse<{ manufactureDate: string }> = await apiClient.get<{
       manufactureDate: string;
-    }>(`${import.meta.env.VITE_API_BASE_URL}/v1/manufacture-date?serialNo=${serialNo}`);
+    }>(`/v1/manufacture-date?serialNo=${serialNo}`);
     return response.data.manufactureDate;
   } catch (error) {
     console.error("Error fetching manufactured date:", error);
@@ -93,8 +94,8 @@ export const getSparePartsSearch = async (
     if (bareTool) params.bareTool = bareTool;
     if (position) params.position = position;
 
-    const response: AxiosResponse<BareToolOption[]> = await ordersAxiosClient.get<BareToolOption[]>(
-      `${import.meta.env.VITE_API_BASE_URL}/v1/spare-parts/search`,
+    const response: AxiosResponse<BareToolOption[]> = await apiClient.get<BareToolOption[]>(
+      "/v1/spare-parts/search",
       { params },
     );
     return response.data;
@@ -108,8 +109,8 @@ export const postWarrantyCheck = async (
   payload: WarrantyCheckRequest,
 ): Promise<WarrantyCheckResponse | null> => {
   try {
-    const response: AxiosResponse<WarrantyCheckResponse> = await ordersAxiosClient.post(
-      `${import.meta.env.VITE_API_BASE_URL}/v1/jobs/warranty-check`,
+    const response: AxiosResponse<WarrantyCheckResponse> = await apiClient.post(
+      "/v1/jobs/warranty-check",
       payload,
     );
     return response.data;

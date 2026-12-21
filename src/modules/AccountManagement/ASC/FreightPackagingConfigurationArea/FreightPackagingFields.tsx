@@ -42,7 +42,7 @@ function FreightPackagingFields({ area }: Readonly<{ area: Area }>) {
   const costType = area.name.includes("packagingCostType") ? "Packaging" : "Freight";
   const editKey = costType === "Freight" ? "freight" : "packaging";
   const isEditing = freightPackagingEditState ? freightPackagingEditState[editKey] : true;
-  if (!isCostConfigurationEnabled(values, costType)) return null;
+  const isCostEnabled = isCostConfigurationEnabled(values, costType);
 
   const selectedRule = costType === "Packaging" ? selectedPackagingRule : selectedFreightRule;
   const fields = getCostFieldsForSelectedLevel(area.fields, selectedRule, costType);
@@ -91,22 +91,26 @@ function FreightPackagingFields({ area }: Readonly<{ area: Area }>) {
   return (
     isFreightPackagingAllowed(countryConfiguration, costType) && (
       <div className="generic-area">
-        {area.label && <div className="area-title">{t(area.label)}</div>}
-        <div className="area-fields">
-          {radioFields.map((field) => (
-            <GenericField field={{ ...field, isDisabled: !isEditing }} key={field.name} />
-          ))}
-        </div>
-        <div className="area-fields">
-          {costFields.map((field) => (
-            <GenericField field={{ ...field, isDisabled: !isEditing }} key={field.name} />
-          ))}
-        </div>
-        <div className="area-fields">
-          {infoFields.map((field) => (
-            <GenericField field={field} key={field.name} />
-          ))}
-        </div>
+        {isCostEnabled && (
+          <>
+            {area.label && <div className="area-title">{t(area.label)}</div>}
+            <div className="area-fields">
+              {radioFields.map((field) => (
+                <GenericField field={{ ...field, isDisabled: !isEditing }} key={field.name} />
+              ))}
+            </div>
+            <div className="area-fields">
+              {costFields.map((field) => (
+                <GenericField field={{ ...field, isDisabled: !isEditing }} key={field.name} />
+              ))}
+            </div>
+            <div className="area-fields">
+              {infoFields.map((field) => (
+                <GenericField field={field} key={field.name} />
+              ))}
+            </div>
+          </>
+        )}
         {isEditing && freightPackagingEditState && (
           <div className="freight-packaging-cost-configuration-actions">
             <Button

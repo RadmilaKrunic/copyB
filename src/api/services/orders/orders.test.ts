@@ -59,6 +59,12 @@ describe("createOrder", () => {
 });
 
 describe("getManufacturedDate", () => {
+  it("calls the root API path", async () => {
+    mockGet.mockResolvedValueOnce({ data: { manufactureDate: "2023-01-15" } });
+    await getManufacturedDate("SN123");
+    expect(mockGet).toHaveBeenCalledWith("/v1/manufacture-date?serialNo=SN123");
+  });
+
   it("returns manufacture date on success", async () => {
     mockGet.mockResolvedValueOnce({ data: { manufactureDate: "2023-01-15" } });
     const result = await getManufacturedDate("SN123");
@@ -88,6 +94,12 @@ describe("getOrderReceipt", () => {
 });
 
 describe("getSparePartsSearch", () => {
+  it("calls the root API path", async () => {
+    mockGet.mockResolvedValueOnce({ data: [] });
+    await getSparePartsSearch({ bareToolNumber: "BT001", tradeName: "Drill" });
+    expect(mockGet).toHaveBeenCalledWith("/v1/spare-parts/search", expect.anything());
+  });
+
   it("returns spare parts with notBelongsToTool flag on success", async () => {
     const mockSparePartsData = [
       { partNumber: "SP001", description: "Part 1", price: 100, notBelongsToTool: false },
@@ -147,6 +159,19 @@ describe("getSparePartsSearch", () => {
 });
 
 describe("postWarrantyCheck", () => {
+  it("calls the root API path", async () => {
+    mockPost.mockResolvedValueOnce({ data: {} });
+    const payload = {
+      brand: "BOSCH",
+      country: "DE",
+      bareToolNumber: "1607A350C5",
+      serialNumber: "929030435",
+      purchaseDate: "2026-06-15",
+    };
+    await postWarrantyCheck(payload);
+    expect(mockPost).toHaveBeenCalledWith("/v1/jobs/warranty-check", payload);
+  });
+
   it("returns warranty evaluation on success", async () => {
     const payload = {
       brand: "BOSCH",

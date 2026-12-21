@@ -943,6 +943,9 @@
     "verifyPurchaseDateModalSubtitle": "To verify warranty eligibility, please enter the tool purchase date.",
     "checkEligibility": "Check eligibility",
     "purchaseDateAppliedSuccess": "Purchase date successfully applied. Warranty eligibility has been updated.",
+    "claimPurchaseDateRequired": "Enter the tool purchase date before requesting claim approval.",
+    "purchaseDateSavedSuccess": "Purchase date saved successfully.",
+    "claimRefreshError": "Could not refresh the claim. Please reopen it before requesting approval.",
     "errorUpdatePurchaseDate": "Failed to update purchase date.",
     "authorizedServiceCenter": "Authorized Service Center",
     "ascOverview": "ASC Overview",
@@ -1089,6 +1092,11 @@
     "30": "30",
     "31": "31",
     "neighborhood": "Neighborhood",
-    "district": "District"
+    "district": "District",
+    "BSC": "BSC",
+    "ASC_PREMIUM": "ASC Premium",
+    "ASC_PROFESSIONAL": "ASC Professional",
+    "ASC_STANDARD": "ASC Standard",
+    "ASC_FLAGSHIP": "ASC Flagship"
   }
 }

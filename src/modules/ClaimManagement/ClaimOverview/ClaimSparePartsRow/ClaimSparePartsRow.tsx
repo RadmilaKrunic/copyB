@@ -148,6 +148,10 @@ function ClaimSparePartsRow({
       const baseOptions =
         (field.options ?? []).length > 0 ? (field.options ?? []) : positionDropdownOptions;
       if (!baseOptions.length) return field;
+      const options =
+        positionValue === "SM" && !baseOptions.some((option) => option.value === "SM")
+          ? [...baseOptions, { value: "SM", name: "SM" }]
+          : baseOptions.filter((option) => positionValue === "SM" || option.value !== "SM");
 
       const thisFieldName = field.name;
       const positionCounts: Record<string, number> = {};
@@ -163,7 +167,7 @@ function ClaimSparePartsRow({
           if (val) positionCounts[val] = (positionCounts[val] ?? 0) + 1;
         });
 
-      const updatedOptions = baseOptions.map((opt) => {
+      const updatedOptions = options.map((opt) => {
         // A blocked position (REVISED claim: FR, PC) stays visible but can't be picked;
         // a row that already holds it keeps it.
         if (blockedPositions.has(opt.value as string) && opt.value !== values[thisFieldName]) {
@@ -180,7 +184,15 @@ function ClaimSparePartsRow({
 
       return { ...field, options: withSelect };
     });
-  }, [fields, allFormFields, values, allowedPositions, blockedPositions, positionDropdownOptions]);
+  }, [
+    fields,
+    allFormFields,
+    values,
+    allowedPositions,
+    blockedPositions,
+    positionDropdownOptions,
+    positionValue,
+  ]);
 
   const fieldsWithTypeOptionsDisabled = useMemo(
     () =>

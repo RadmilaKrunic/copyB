@@ -213,6 +213,24 @@ describe("FreightPackagingFields", () => {
     );
   });
 
+  it("keeps save and cancel available when editing is disabled for freight", () => {
+    renderWithCountryConfiguration(
+      <Formik
+        initialValues={{
+          toggleFreightCost: false,
+          typeOfCostFreightLevel1: "NO_LIMIT",
+        }}
+        onSubmit={() => {}}
+      >
+        <TestForm isEditing />
+      </Formik>,
+    );
+
+    expect(screen.queryByTestId("typeOfCostFreightLevel1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("cancel-button-freight-cost-configuration")).toBeInTheDocument();
+    expect(screen.getByTestId("save-button-freight-cost-configuration")).toBeInTheDocument();
+  });
+
   it("preserves values for other radio choices while changing levels and choices", async () => {
     const user = userEvent.setup();
 

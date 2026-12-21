@@ -2665,6 +2665,23 @@ describe("JobOverview generic action dispatch", () => {
     const dependencyCallbacks = captured.dependencyCtx?.actionCallbacks ?? {};
     expect(dependencyCallbacks.enableHold?.()).toBe(true);
     expect(dependencyCallbacks.showAddRow?.()).toBe(true);
+    expect(dependencyCallbacks.showAddSpecialMaterials?.()).toBe(false);
+  });
+
+  it("hides addSpecialMaterials action when addSpecialMaterialsAllowed is false", () => {
+    addSpecialMaterialsAllowedMock.value = false;
+    renderWithMessages();
+
+    const dependencyCallbacks = captured.dependencyCtx?.actionCallbacks ?? {};
+    expect(dependencyCallbacks.showAddSpecialMaterials?.()).toBe(false);
+  });
+
+  it("shows addSpecialMaterials action when addSpecialMaterialsAllowed is true", () => {
+    addSpecialMaterialsAllowedMock.value = true;
+    renderWithMessages();
+
+    const dependencyCallbacks = captured.dependencyCtx?.actionCallbacks ?? {};
+    expect(dependencyCallbacks.showAddSpecialMaterials?.()).toBe(true);
   });
 
   it("renders without UI configuration and treats missing hold flag as not on hold", async () => {
