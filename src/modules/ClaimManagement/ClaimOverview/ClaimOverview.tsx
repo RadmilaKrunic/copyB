@@ -70,10 +70,10 @@ import {
   hasRecalculationErrors,
   makeFieldGetter,
   orderClaimAreasLikeDiagnostics,
+  withClaimEditState,
   withClaimPriceSummaries,
   withClaimRecalculateActions,
   withClaimValidateMandatoryFields,
-  withReadOnlyClaimEditAreas,
 } from "./ClaimOverview.utils";
 import {
   buildRecalculationChange,
@@ -1417,7 +1417,6 @@ export default function ClaimOverview() {
     });
   };
 
-  /** For TR/ZA: disable all fields in a given area (used for claimData + summary). */
   const renderTabContent = (isFormReadOnly: boolean) => {
     return (
       <section>
@@ -1431,18 +1430,16 @@ export default function ClaimOverview() {
             let tabWithDisabledState;
             if (isClaimsTab) {
               // Always keep section.isDisabled = false so GenericAction (editClaim button) renders.
-              // Only disable fields when not in edit mode.
-              const fieldsDisabled = !isClaimEditMode;
-              const sectionWithFields = setSectionDisabledState(tab, fieldsDisabled);
-
-              // Claim data (dropdowns) and summary stay read-only in edit mode for every
-              // country; only the spare-part rows can change.
-              const finalAreas = withReadOnlyClaimEditAreas(sectionWithFields.areas);
+              // View mode disables every field. Edit mode, like the job diagnostic tab, opens only
+              // the spare-part rows; claim data and summary keep their UI-config (disabled) state.
+              const sectionWithFields = isClaimEditMode
+                ? withClaimEditState(tab)
+                : setSectionDisabledState(tab, true);
 
               tabWithDisabledState = {
                 ...sectionWithFields,
                 isDisabled: false,
-                areas: orderClaimAreasLikeDiagnostics(finalAreas),
+                areas: orderClaimAreasLikeDiagnostics(sectionWithFields.areas),
               };
             } else if (isFormReadOnly && !isNotesTab) {
               tabWithDisabledState = setSectionDisabledState(tab, true);
