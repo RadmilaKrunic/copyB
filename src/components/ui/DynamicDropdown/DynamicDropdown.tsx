@@ -16,6 +16,7 @@ import {
   getDropdownValue,
   findRawOption,
 } from "./DynamicDropdown.helper";
+import { useSourceOptions } from "./useSourceOptions";
 import MultiSelectDropdown from "./MultiSelectDropdown";
 import { HeaderUserData } from "api/services/header/action";
 import { GenericOptionProps } from "../../generics/Field/GenericField.types";
@@ -167,6 +168,7 @@ function DynamicDropdown({
   multiSelect = false,
   isSearchable = false,
   optionsEndpoint,
+  optionsSource,
   options,
   onChange,
   onRawOptionSelect,
@@ -202,7 +204,18 @@ function DynamicDropdown({
     enabled: !!optionsEndpoint && hasAllRequiredParams,
   });
 
+  const firstValue = Array.isArray(value) ? (value[0] ?? "") : value;
+  const sourceOptions = useSourceOptions({
+    name,
+    optionsSource,
+    selectedValue: firstValue,
+    multiSelect,
+  });
+
   const finalOptions = useMemo<DropdownOption[] | GenericOptionProps[]>(() => {
+    if (sourceOptions.length > 0) {
+      return formatDropdownOptions(name, sourceOptions, t("select"));
+    }
     if (optionsEndpoint) {
       const mapped = mapDropdownOptions(name, subtype, rawOptions, t);
       const mappedOptions =
@@ -217,7 +230,7 @@ function DynamicDropdown({
       return translateStaticOptions(name, options, t);
     }
     return [];
-  }, [optionsEndpoint, rawOptions, options, name, subtype, t, formValues]);
+  }, [sourceOptions, optionsEndpoint, rawOptions, options, name, subtype, t, formValues]);
 
   const selectedValues = useMemo(() => {
     if (Array.isArray(value)) return value;
@@ -256,11 +269,10 @@ function DynamicDropdown({
     );
   }
 
-  const singleValue = Array.isArray(value) ? (value[0] ?? "") : value;
   const resolvedValue =
     optionsEndpoint && isLoading
-      ? (singleValue ?? "")
-      : getDropdownValue(name, subtype, finalOptions, singleValue);
+      ? (firstValue ?? "")
+      : getDropdownValue(name, subtype, finalOptions, firstValue);
 
   if (isSearchable) {
     return (

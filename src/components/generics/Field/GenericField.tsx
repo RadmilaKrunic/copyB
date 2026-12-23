@@ -683,6 +683,7 @@ function renderDropdownField(ctx: FieldRenderCtx): ReactElement {
             : undefined
         }
         optionsEndpoint={field.optionsEndpoint}
+        optionsSource={field.optionsSource}
         options={dropdownOptions}
         required={effectiveIsRequired}
         disabled={effectiveIsDisabled}

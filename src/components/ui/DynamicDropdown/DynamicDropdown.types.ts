@@ -1,4 +1,8 @@
-import { OptionsEndpointProps, GenericOptionProps } from "../../generics/Field/GenericField.types";
+import {
+  OptionsEndpointProps,
+  OptionsSourceProps,
+  GenericOptionProps,
+} from "../../generics/Field/GenericField.types";
 
 export interface DynamicDropdownProps {
   name: string;
@@ -10,6 +14,7 @@ export interface DynamicDropdownProps {
   required?: boolean;
   isSearchable?: boolean;
   optionsEndpoint?: OptionsEndpointProps;
+  optionsSource?: OptionsSourceProps;
   options?: GenericOptionProps[];
   onChange: (value: string | string[]) => void;
   onRawOptionSelect?: (rawItem: Record<string, unknown>) => void;

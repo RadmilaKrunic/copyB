@@ -59,6 +59,17 @@ export interface OptionsEndpointProps {
   queryParams: { key: string; value: FieldValueType }[];
 }
 
+/**
+ * Dropdown options read from an object already in the React Query cache, e.g.
+ * `{ "source": "countryConfiguration", "path": "availableZones" }`.
+ */
+export interface OptionsSourceProps {
+  source: string;
+  path: string;
+  valueKey?: string;
+  labelKey?: string;
+}
+
 export interface RequiredDocument {
   documentTypes: string[];
   errorMessage: string;
@@ -89,6 +100,7 @@ interface Field {
   position?: number;
   options?: GenericOptionProps[];
   optionsEndpoint?: OptionsEndpointProps;
+  optionsSource?: OptionsSourceProps;
   calendar?: CalendarConfig;
   autoFillFields?: string[];
   attributeMapping?: string;

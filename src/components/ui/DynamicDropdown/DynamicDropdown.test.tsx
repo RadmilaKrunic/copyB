@@ -63,9 +63,10 @@ vi.mock("./DynamicDropdown.helper", () => ({
 import DynamicDropdown from "./DynamicDropdown";
 import { useDynamicOptions } from "./useDynamicOptions";
 
-function renderDropdown(ui: React.ReactElement) {
+function renderDropdown(ui: React.ReactElement, cachedData: [unknown[], unknown][] = []) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["user"], { countryCode: "ZA" });
+  cachedData.forEach(([key, data]) => queryClient.setQueryData(key, data));
 
   return render(
     React.createElement(
@@ -160,6 +161,64 @@ describe("DynamicDropdown", () => {
       target: { value: "R1" },
     });
     expect(onRawOptionSelect).toHaveBeenCalled();
+  });
+
+  describe("optionsSource (country configuration)", () => {
+    const zonesSource = { source: "countryConfiguration", path: "availableZones" };
+    const optionTexts = () =>
+      screen.getAllByRole("option").map((option) => option.textContent ?? "");
+
+    it("reads District options from the cached country configuration", () => {
+      const onChange = vi.fn();
+      renderDropdown(
+        React.createElement(DynamicDropdown, {
+          name: "district",
+          label: "district",
+          value: "",
+          onChange,
+          optionsSource: zonesSource,
+          options: [],
+        }),
+        [[["countryConfiguration", "ZA"], { availableZones: ["Adalar", "Kadıköy"] }]],
+      );
+
+      expect(optionTexts()).toEqual(["Adalar", "Kadıköy"]);
+      fireEvent.change(screen.getByRole("combobox", { name: /district/i }), {
+        target: { value: "Kadıköy" },
+      });
+      expect(onChange).toHaveBeenCalledWith("Kadıköy");
+    });
+
+    it("keeps a saved value that is no longer in the configuration", () => {
+      renderDropdown(
+        React.createElement(DynamicDropdown, {
+          name: "district",
+          label: "district",
+          value: "Old zone",
+          onChange: vi.fn(),
+          optionsSource: zonesSource,
+        }),
+        [[["countryConfiguration", "ZA"], { availableZones: ["Adalar"] }]],
+      );
+
+      expect(optionTexts()).toEqual(["Adalar", "Old zone"]);
+    });
+
+    it("falls back to static options when the source has no list", () => {
+      renderDropdown(
+        React.createElement(DynamicDropdown, {
+          name: "district",
+          label: "district",
+          value: "",
+          onChange: vi.fn(),
+          optionsSource: zonesSource,
+          options: [{ value: "STATIC", name: "Static" }],
+        }),
+        [[["countryConfiguration", "ZA"], { countryName: "South Africa" }]],
+      );
+
+      expect(optionTexts()).toEqual(["Static"]);
+    });
   });
 });
 
