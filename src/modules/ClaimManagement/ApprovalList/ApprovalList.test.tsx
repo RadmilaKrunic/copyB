@@ -77,6 +77,7 @@ vi.mock("components/ui/List/Table/Table", () => ({
   default: (props: {
     data: { jobId: string; jobStatus: string }[];
     onRowClick: (row: { jobId: string }) => void;
+    getRowHref: (row: { jobId: string; jobStatus: string }) => string;
     renderRowActions?: (row: { jobId: string }) => React.ReactNode;
     isRowSelectable?: (row: { jobStatus: string }) => boolean;
     onSelectionChange: (rows: string[]) => void;
@@ -88,6 +89,11 @@ vi.mock("components/ui/List/Table/Table", () => ({
         React.createElement(
           "div",
           { key: row.jobId, "data-testid": `row-${row.jobId}` },
+          React.createElement(
+            "a",
+            { href: props.getRowHref(row), "data-testid": `row-link-${row.jobId}` },
+            row.jobId,
+          ),
           React.createElement(
             "button",
             { onClick: () => props.onRowClick(row), "data-testid": `row-click-${row.jobId}` },
@@ -170,8 +176,12 @@ describe("ApprovalList", () => {
     renderApprovalList();
     fireEvent.click(screen.getByTestId("row-click-job-1"));
     expect(mockNavigate).toHaveBeenCalledWith(
-      expect.stringContaining("job-1"),
+      "/job-overview/job-1#diagnosticData",
       expect.objectContaining({ state: { from: "approval-list" } }),
+    );
+    expect(screen.getByTestId("row-link-job-1")).toHaveAttribute(
+      "href",
+      "/job-overview/job-1#diagnosticData",
     );
   });
 

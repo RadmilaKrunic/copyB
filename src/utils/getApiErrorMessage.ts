@@ -7,6 +7,8 @@ interface ApiErrorBody {
 
 type ApiErrorParam = string | number | boolean | string[] | Record<string, unknown>;
 
+const MISSING_TRANSLATION = "\u0000missing-translation\u0000";
+
 function parseParamValue(value: ApiErrorParam): string {
   // Separate null check: under the non-strict root tsconfig, `typeof x === "object" && x !== null`
   // does not narrow the object type out of the fall-through
@@ -64,9 +66,10 @@ export function getApiErrorMessage(error: unknown, t: TFunction, fallbackKey: st
   const interpolation: Record<string, string> | undefined = params
     ? Object.fromEntries(Object.entries(params).map(([k, v]) => [k, parseParamValue(v)]))
     : undefined;
-  const translated = interpolation ? t(detail, interpolation) : t(detail);
+  // A keyPrefix'd t returns "<prefix>.<detail>" for a missing key, so the sentinel marks "missing"
+  const translated = t(detail, { ...interpolation, defaultValue: MISSING_TRANSLATION });
 
-  if (translated === detail) return t(fallbackKey);
+  if (translated === MISSING_TRANSLATION || translated === detail) return t(fallbackKey);
 
   return translated;
 }

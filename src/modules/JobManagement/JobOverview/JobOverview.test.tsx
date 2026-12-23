@@ -17,6 +17,7 @@ import { getUploadFieldErrors } from "components/generics/Form/formValidation";
 import { getCostEstimationPdf } from "api/services/jobs/action";
 
 const locationStateMock = vi.hoisted((): { value: { from?: string } | null } => ({ value: null }));
+const locationKeyMock = vi.hoisted(() => ({ value: "test" }));
 const tabsDataMock = vi.hoisted((): { value: unknown[] } => ({ value: [] }));
 const editingSectionsMock = vi.hoisted(() => ({ value: new Set<string>() }));
 const allFieldsMock = vi.hoisted((): { value: Field[] | null } => ({ value: [] }));
@@ -151,7 +152,7 @@ vi.mock("react-router-dom", async () => {
     ...actual,
     useParams: () => ({ jobId: jobIdMock.value }),
     useNavigate: () => navigateMock,
-    useLocation: () => ({ state: locationStateMock.value }),
+    useLocation: () => ({ state: locationStateMock.value, key: locationKeyMock.value }),
   };
 });
 vi.mock("react-i18next", () => ({
@@ -668,6 +669,7 @@ vi.mock("api/services/jobs/action", async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   locationStateMock.value = null;
+  locationKeyMock.value = "test";
   diagnosticDataMock.value = undefined;
   diagnosticLoadingMock.value = false;
   warrantyCheckDataMock.value = null;
@@ -1026,6 +1028,46 @@ describe("JobOverview", () => {
     render(<JobOverview />);
 
     expect(screen.queryByRole("button", { name: "Customer Answer" })).not.toBeInTheDocument();
+  });
+
+  it("retains approval-list context when opened in a new tab", () => {
+    locationKeyMock.value = "default";
+    const referrer = vi
+      .spyOn(document, "referrer", "get")
+      .mockReturnValue(`${window.location.origin}/approval-list`);
+    try {
+      useJobByIdMock.mockReturnValue({
+        data: { job: { jobStatus: "MULTIPLE_APPROVAL_PENDING", isOnHold: false } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<JobOverview />);
+      expect(screen.queryByRole("button", { name: "Customer Answer" })).not.toBeInTheDocument();
+    } finally {
+      referrer.mockRestore();
+    }
+  });
+
+  it.each([
+    { key: "default", referrer: "https://other.example/approval-list" },
+    { key: "default", referrer: `${window.location.origin}/job-list` },
+    { key: "other", referrer: `${window.location.origin}/approval-list` },
+  ])("ignores unrelated referrers and client-side navigations", ({ key, referrer }) => {
+    locationKeyMock.value = key;
+    const referrerSpy = vi.spyOn(document, "referrer", "get").mockReturnValue(referrer);
+    try {
+      useJobByIdMock.mockReturnValue({
+        data: { job: { jobStatus: "MULTIPLE_APPROVAL_PENDING", isOnHold: false } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<JobOverview />);
+      expect(screen.getByRole("button", { name: "Customer Answer" })).toBeInTheDocument();
+    } finally {
+      referrerSpy.mockRestore();
+    }
   });
 
   it("triggers warranty check when asset data is complete and has no warranty info", () => {

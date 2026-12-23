@@ -21,10 +21,10 @@ vi.mock("@bosch/react-frok", () => ({
     className,
   }: {
     children: React.ReactNode;
-    onClick?: () => void;
     onKeyDown?: (e: React.KeyboardEvent) => void;
     tabIndex?: number;
     className?: string;
+    onClick?: (event: React.MouseEvent) => void;
   }) => React.createElement("tr", { onClick, onKeyDown, tabIndex, className }, children),
   TableCell: ({
     children,
@@ -61,6 +61,7 @@ interface TestRow {
 }
 
 const columns = [{ key: "name", label: "Name", render: (row: TestRow) => row.name }];
+const columnsWithId = [...columns, { key: "id", label: "ID", render: (row: TestRow) => row.id }];
 
 const data: TestRow[] = [
   { id: "1", name: "Tool A" },
@@ -109,7 +110,7 @@ describe("Table", () => {
     expect(screen.getByText("noJobsFoundMessage")).toBeInTheDocument();
   });
 
-  it("calls onRowClick when row cell clicked", () => {
+  it("calls onRowClick when a row cell without a link is clicked", () => {
     const onRowClick = vi.fn();
     render(
       React.createElement(Table<TestRow>, {
@@ -122,7 +123,30 @@ describe("Table", () => {
       }),
     );
     fireEvent.click(screen.getAllByTestId("body-name")[0], { bubbles: true });
-    expect(onRowClick).toHaveBeenCalled();
+    expect(onRowClick).toHaveBeenCalledWith(data[0]);
+  });
+
+  it("renders row links and uses in-app navigation for an unmodified click", () => {
+    const onRowClick = vi.fn();
+    render(
+      React.createElement(Table<TestRow>, {
+        data,
+        columns: columnsWithId,
+        visibleColumns: ["name", "id"],
+        getRowKey: (row) => row.id,
+        getRowHref: (row) => `/items/${row.id}`,
+        renderRowActions: () => null,
+        onRowClick,
+      }),
+    );
+    const link = screen.getByRole("link", { name: "Tool A" });
+    expect(screen.getAllByRole("link")).toHaveLength(data.length * 2);
+    expect(link).toHaveAttribute("href", "/items/1");
+    fireEvent.click(link);
+    expect(onRowClick).toHaveBeenCalledWith(data[0]);
+    onRowClick.mockClear();
+    fireEvent.click(screen.getByRole("link", { name: "1" }));
+    expect(onRowClick).toHaveBeenCalledWith(data[0]);
   });
 
   it("calls onRowClick on Enter key", () => {
@@ -155,6 +179,34 @@ describe("Table", () => {
       }),
     );
     expect(screen.getByTestId("select-all-checkbox")).toBeInTheDocument();
+  });
+
+  it("keeps row actions and selection usable with row links", () => {
+    const onRowClick = vi.fn();
+    const onSelectionChange = vi.fn();
+    const onAction = vi.fn();
+    render(
+      React.createElement(Table<TestRow>, {
+        data,
+        columns,
+        visibleColumns: ["name"],
+        getRowKey: (row) => row.id,
+        getRowHref: (row) => `/items/${row.id}`,
+        renderRowActions: () =>
+          React.createElement("button", { onClick: onAction, "data-testid": "row-action" }, "open"),
+        selectable: true,
+        selectedRows: [],
+        onSelectionChange,
+        onRowClick,
+      }),
+    );
+
+    fireEvent.click(screen.getAllByTestId("row-action")[0]);
+    fireEvent.click(screen.getByTestId("row-checkbox-1"));
+
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(onSelectionChange).toHaveBeenCalledWith(["1"]);
+    expect(onRowClick).not.toHaveBeenCalled();
   });
 
   it("calls onSelectionChange when row checkbox changed", () => {

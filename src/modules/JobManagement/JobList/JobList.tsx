@@ -177,6 +177,7 @@ function JobList() {
         columns={JOB_COLUMNS}
         visibleColumns={visibleColumns}
         getRowKey={(row) => row.jobId}
+        getRowHref={getJobNavigationPath}
         onRowClick={handleRowClick}
         renderRowActions={(job) => (
           <JobActionsFlyout

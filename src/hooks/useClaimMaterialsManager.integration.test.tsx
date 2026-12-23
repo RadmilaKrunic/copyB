@@ -167,4 +167,24 @@ describe("ClaimOverview claim rows alongside the diagnostics tab", () => {
     expect(Number(row(0, "netAmount"))).toBe(50);
     expect(Number(row(1, "netAmount"))).toBe(30);
   });
+
+  it("rebuilds a REVISED row as PENDING when the claim data returns it PENDING", async () => {
+    const f = structuredClone(form);
+    const withStatus = (status: string) => ({
+      ...withPrices(() => 10),
+      materials: [
+        { ...mat("LA", 0, 10), id: "m1", status },
+        { ...mat("SP", 1, 10, "123"), id: "m2", status: "APPROVED" },
+      ],
+    });
+    const view = render(ui(withStatus("REVISED"), f));
+    await flush();
+    expect(row(0, "status")).toBe("REVISED");
+
+    view.rerender(ui(withStatus("PENDING"), f));
+    await flush();
+
+    expect(row(0, "status")).toBe("PENDING");
+    expect(row(1, "status")).toBe("APPROVED");
+  });
 });

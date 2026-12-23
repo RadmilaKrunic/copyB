@@ -12,6 +12,12 @@
       cursor: pointer;
     }
 
+    .table-cell-link {
+      display: block;
+      color: inherit;
+      text-decoration: none;
+    }
+
     tr {
       position: relative;
     }

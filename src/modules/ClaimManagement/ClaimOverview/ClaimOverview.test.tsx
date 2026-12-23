@@ -37,6 +37,7 @@ const h = vi.hoisted(() => {
     postMessageMutate: vi.fn(),
     updatePrices: vi.fn(),
     updatePricesOptions: undefined as any,
+    updatePricesPending: false,
     recalculatePrices: vi.fn(),
     recalculatePricesOptions: undefined as any,
     setQueryData: vi.fn(),
@@ -98,6 +99,7 @@ vi.mock("@/analytics", () => ({
   toClaimStatus: (status: string) => status,
   toJobType: (jobType: string) => jobType,
   toFailureReason: () => "system_problem",
+  FailureReason: { SYSTEM_PROBLEM: "system_problem" },
   NoteContext: { CLAIM: "CLAIM" },
   AnalyticsEventName: {
     NOTE_ADDED: "note_added",
@@ -416,7 +418,11 @@ vi.mock("api/services/claims/hooks", () => ({
   useClaimById: (...args: unknown[]) => h.useClaimById(...args),
   useUpdateClaimPrices: (options?: unknown) => {
     h.updatePricesOptions = options;
-    return { mutate: h.updatePrices, mutateAsync: h.updatePrices, isPending: false };
+    return {
+      mutate: h.updatePrices,
+      mutateAsync: h.updatePrices,
+      isPending: h.updatePricesPending,
+    };
   },
   useRecalculateClaimPrices: (options?: unknown) => {
     h.recalculatePricesOptions = options;
@@ -614,6 +620,7 @@ beforeEach(() => {
   h.updatePrices.mockResolvedValue(undefined);
   h.validateByAction.mockReturnValue({});
   h.updatePricesOptions = undefined;
+  h.updatePricesPending = false;
   h.refetchQueries.mockResolvedValue(undefined);
   h.uiConfig = { isLoading: false, isError: false };
   h.uiConfigCountry = undefined;
@@ -1574,6 +1581,100 @@ describe("ClaimOverview validate action", () => {
       h.formInit.allFields,
       expect.anything(),
     );
+  });
+
+  it("enableValidate is false while price validation is pending", () => {
+    h.updatePricesPending = true;
+    renderClaim();
+
+    expect(h.captured.generic.actionCallbacks.enableValidate()).toBe(false);
+  });
+
+  it("enableValidate is false after a successful validate and true again after a row edit", async () => {
+    renderClaim();
+    await validateSuccessfully();
+
+    const callbacks = () => h.captured.generic.actionCallbacks;
+    expect(callbacks().enableValidate()).toBe(false);
+    expect(callbacks().enableRequestApproval()).toBe(true);
+
+    act(() => h.recalculatePricesOptions.onSuccess({}));
+
+    expect(callbacks().enableValidate()).toBe(true);
+    expect(callbacks().enableRequestApproval()).toBe(false);
+  });
+
+  it("enableValidate is true again after adding a row following a successful validate", async () => {
+    renderClaim();
+    await validateSuccessfully();
+    expect(h.captured.generic.actionCallbacks.enableValidate()).toBe(false);
+
+    clickAction("onAddRow");
+
+    expect(h.captured.generic.actionCallbacks.enableValidate()).toBe(true);
+    expect(h.captured.generic.actionCallbacks.enableRequestApproval()).toBe(false);
+  });
+
+  it("validate success with errorMessages shows the unavailable part numbers and keeps Validate enabled", async () => {
+    renderClaim();
+
+    await act(async () => {
+      await h.updatePricesOptions.onSuccess({
+        errorMessages: [{ key: "1614010060" }, { key: "2004" }],
+      });
+    });
+
+    const messages = messagesFromSetMessages();
+    expect(messages).toContainEqual({
+      text: "priceNotAvailable: 1614010060",
+      type: "error",
+      duration: 8000,
+    });
+    expect(messages.some((m: { type: string }) => m.type === "success")).toBe(false);
+    expect(h.mgr.markAllValidated).not.toHaveBeenCalled();
+    expect(h.trackActionFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ failedAction: "claim_prices_updated" }),
+    );
+    expect(h.captured.generic.actionCallbacks.enableValidate()).toBe(true);
+    expect(h.captured.generic.actionCallbacks.enableRequestApproval()).toBe(false);
+  });
+
+  it("validate success with only a 2004 error shows orderSimulationFailed", async () => {
+    renderClaim();
+
+    await act(async () => {
+      await h.updatePricesOptions.onSuccess({ errorMessages: [{ key: "2004" }] });
+    });
+
+    expect(messagesFromSetMessages()).toContainEqual({
+      text: "orderSimulationFailed",
+      type: "error",
+      duration: 8000,
+    });
+    expect(h.captured.generic.actionCallbacks.enableRequestApproval()).toBe(false);
+  });
+
+  it("validate onError keeps Validate enabled and Request approval disabled", async () => {
+    renderClaim();
+    await validateSuccessfully();
+
+    act(() => h.updatePricesOptions.onError(new Error("fail")));
+
+    expect(h.captured.generic.actionCallbacks.enableValidate()).toBe(true);
+    expect(h.captured.generic.actionCallbacks.enableRequestApproval()).toBe(false);
+  });
+
+  it("does not block Request approval when a row is REVISED", async () => {
+    setClaim(
+      makeClaim({
+        materials: [{ id: "L1", position: "SP", partNumber: "PN-A", status: "REVISED" }],
+      }),
+    );
+    renderClaim();
+
+    await validateSuccessfully();
+
+    expect(h.captured.generic.actionCallbacks.enableRequestApproval()).toBe(true);
   });
 
   it("reports an error when the price update fails", async () => {

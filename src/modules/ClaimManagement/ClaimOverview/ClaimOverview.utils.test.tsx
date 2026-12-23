@@ -100,6 +100,14 @@ describe("claim recalculation utils", () => {
     expect(result).not.toBe(claim);
   });
 
+  it("applyClaimRecalculation keeps server material statuses", () => {
+    const claim = { id: "C1", materials: [{ id: "L1", status: "REVISED" }] } as any;
+    const result = applyClaimRecalculation(claim, {
+      materials: [{ id: "L1", status: "PENDING" }],
+    });
+    expect(result.materials).toEqual([{ id: "L1", status: "PENDING" }]);
+  });
+
   it("getRecalculationErrorKeys dedupes keys and drops 2004", () => {
     expect(
       getRecalculationErrorKeys({

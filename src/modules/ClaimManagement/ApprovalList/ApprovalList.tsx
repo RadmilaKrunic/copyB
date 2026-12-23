@@ -242,6 +242,7 @@ function ApprovalList() {
         columns={APPROVAL_COLUMNS}
         visibleColumns={visibleColumns}
         getRowKey={(row) => row.jobId}
+        getRowHref={getApprovalNavigationPath}
         onRowClick={handleRowClick}
         renderRowActions={(job) => <ApprovalActionsFlyout jobId={job.jobId} />}
         selectable

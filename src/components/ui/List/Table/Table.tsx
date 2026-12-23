@@ -16,6 +16,7 @@ function Table<T>({
   columns,
   visibleColumns,
   getRowKey,
+  getRowHref,
   onRowClick,
   renderRowActions,
   selectable = false,
@@ -102,7 +103,7 @@ function Table<T>({
                 className={`${onRowClick ? "clickable-row" : ""}${selectable && selectedRows.includes(getRowKey(row)) ? " selected-row" : ""}`}
                 tabIndex={onRowClick ? 0 : -1}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && !(e.target instanceof HTMLAnchorElement)) {
                     handleRowOpen(row);
                   }
                 }}
@@ -129,11 +130,32 @@ function Table<T>({
                   <TableCell
                     key={column.key}
                     data-testid={`body-${column.key}`}
-                    onClick={() => {
-                      handleRowOpen(row);
-                    }}
+                    onClick={!getRowHref ? () => handleRowOpen(row) : undefined}
                   >
-                    {column.render(row)}
+                    {getRowHref ? (
+                      <a
+                        className="table-cell-link"
+                        href={getRowHref(row)}
+                        onClick={(event) => {
+                          if (
+                            event.button !== 0 ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            !onRowClick
+                          ) {
+                            return;
+                          }
+                          event.preventDefault();
+                          handleRowOpen(row);
+                        }}
+                      >
+                        {column.render(row)}
+                      </a>
+                    ) : (
+                      column.render(row)
+                    )}
                   </TableCell>
                 ))}
 

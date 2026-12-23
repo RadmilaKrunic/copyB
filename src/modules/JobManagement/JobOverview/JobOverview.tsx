@@ -256,8 +256,14 @@ export default function JobOverview() {
   });
 
   const location = useLocation();
-  const fromRef = useRef((location.state as { from?: string } | null)?.from);
-  const isFromApprovalList = fromRef.current === "approval-list";
+  const approvalReferrer = document.referrer && new URL(document.referrer);
+  const isFromApprovalList = useRef(
+    (location.state as { from?: string } | null)?.from === "approval-list" ||
+      (location.key === "default" &&
+        !!approvalReferrer &&
+        approvalReferrer.origin === window.location.origin &&
+        approvalReferrer.pathname === "/approval-list"),
+  ).current;
   useBreadcrumbs([
     isFromApprovalList
       ? { label: t("approvalList"), href: "/approval-list" }

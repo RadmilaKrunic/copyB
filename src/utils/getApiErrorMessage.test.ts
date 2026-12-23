@@ -57,13 +57,13 @@ describe("getApiErrorMessage", () => {
   it("passes interpolation params to translation", () => {
     const error = { response: { data: { detail: "errorDetail", params: { name: "Bosch" } } } };
     getApiErrorMessage(error, t as never, "genericError");
-    expect(t).toHaveBeenCalledWith("errorDetail", { name: "Bosch" });
+    expect(t).toHaveBeenCalledWith("errorDetail", expect.objectContaining({ name: "Bosch" }));
   });
 
   it("joins array params with comma", () => {
     const error = { response: { data: { detail: "errorDetail", params: { items: ["a", "b"] } } } };
     getApiErrorMessage(error, t as never, "genericError");
-    expect(t).toHaveBeenCalledWith("errorDetail", { items: "a, b" });
+    expect(t).toHaveBeenCalledWith("errorDetail", expect.objectContaining({ items: "a, b" }));
   });
 
   it("formats object params as key:value", () => {
@@ -71,7 +71,7 @@ describe("getApiErrorMessage", () => {
       response: { data: { detail: "errorDetail", params: { item: { "06010000": 2 } } } },
     };
     getApiErrorMessage(error, t as never, "genericError");
-    expect(t).toHaveBeenCalledWith("errorDetail", { item: "06010000:2" });
+    expect(t).toHaveBeenCalledWith("errorDetail", expect.objectContaining({ item: "06010000:2" }));
   });
 
   it("formats nested object params as JSON instead of [object Object]", () => {
@@ -79,7 +79,10 @@ describe("getApiErrorMessage", () => {
       response: { data: { detail: "errorDetail", params: { item: { part: { qty: 2 } } } } },
     };
     getApiErrorMessage(error, t as never, "genericError");
-    expect(t).toHaveBeenCalledWith("errorDetail", { item: 'part:{"qty":2}' });
+    expect(t).toHaveBeenCalledWith(
+      "errorDetail",
+      expect.objectContaining({ item: 'part:{"qty":2}' }),
+    );
   });
 
   it("parses JSON array string params", () => {
@@ -89,7 +92,10 @@ describe("getApiErrorMessage", () => {
       },
     };
     getApiErrorMessage(error, t as never, "genericError");
-    expect(t).toHaveBeenCalledWith("errorDetail", { violatedPartNumbers: "06010000, 06010001" });
+    expect(t).toHaveBeenCalledWith(
+      "errorDetail",
+      expect.objectContaining({ violatedPartNumbers: "06010000, 06010001" }),
+    );
   });
 
   it("parses simple JSON array string with single element", () => {
@@ -97,7 +103,10 @@ describe("getApiErrorMessage", () => {
       response: { data: { detail: "errorDetail", params: { violatedPartNumbers: "[06010000]" } } },
     };
     getApiErrorMessage(error, t as never, "genericError");
-    expect(t).toHaveBeenCalledWith("errorDetail", { violatedPartNumbers: "06010000" });
+    expect(t).toHaveBeenCalledWith(
+      "errorDetail",
+      expect.objectContaining({ violatedPartNumbers: "06010000" }),
+    );
   });
 
   it("keeps valid non-array JSON params unchanged", () => {
@@ -107,7 +116,35 @@ describe("getApiErrorMessage", () => {
 
     getApiErrorMessage(error, t as never, "genericError");
 
-    expect(t).toHaveBeenCalledWith("errorDetail", { metadata: '{"code":"06010000"}' });
+    expect(t).toHaveBeenCalledWith(
+      "errorDetail",
+      expect.objectContaining({ metadata: '{"code":"06010000"}' }),
+    );
+  });
+
+  describe("with a key-prefixed t (real i18next behavior)", () => {
+    const known: Record<string, string> = {
+      errorDetail: "Translated {{name}}",
+      genericError: "Generic Error",
+    };
+    const prefixedT = vi.fn((key: string, options?: Record<string, unknown>) => {
+      const text = known[key];
+      if (text) return text.replace("{{name}}", String(options?.name ?? ""));
+      if (options && "defaultValue" in options) return options.defaultValue as string;
+      return `app.${key}`;
+    });
+
+    it("falls back when t is key-prefixed and the detail is unknown", () => {
+      const error = { response: { data: { detail: "Unexpected error" } } };
+      const result = getApiErrorMessage(error, prefixedT as never, "genericError");
+      expect(result).toBe("Generic Error");
+    });
+
+    it("still translates a known detail with params under keyPrefix", () => {
+      const error = { response: { data: { detail: "errorDetail", params: { name: "Bosch" } } } };
+      const result = getApiErrorMessage(error, prefixedT as never, "genericError");
+      expect(result).toBe("Translated Bosch");
+    });
   });
 
   it("formats number, boolean and null params as text", () => {
@@ -117,6 +154,9 @@ describe("getApiErrorMessage", () => {
       },
     };
     getApiErrorMessage(error, t as never, "genericError");
-    expect(t).toHaveBeenCalledWith("errorDetail", { qty: "2", flag: "true", missing: "" });
+    expect(t).toHaveBeenCalledWith(
+      "errorDetail",
+      expect.objectContaining({ qty: "2", flag: "true", missing: "" }),
+    );
   });
 });

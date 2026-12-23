@@ -6,6 +6,7 @@ export type TableProps<T> = {
   columns: Column<T>[];
   visibleColumns: string[];
   getRowKey: (row: T) => string;
+  getRowHref?: (row: T) => string;
   onRowClick?: (row: T) => void;
   emptyListMessage?: string;
   renderRowActions: (row: T) => ReactNode;

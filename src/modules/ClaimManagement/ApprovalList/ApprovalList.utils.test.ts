@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { getInitialFieldValues, filterApprovals } from "./ApprovalList.utils";
+import {
+  getInitialFieldValues,
+  filterApprovals,
+  getApprovalNavigationPath,
+} from "./ApprovalList.utils";
 import type { GoodwillApproval } from "./ApprovalList.types";
 import type { QuickFilter, Filter } from "components/ui/List/List.types";
 
@@ -25,6 +29,18 @@ const makeApproval = (overrides: Partial<GoodwillApproval> = {}): GoodwillApprov
 
 const noFilters: QuickFilter[] = [];
 const noAdvanced: Filter[] = [];
+
+describe("getApprovalNavigationPath", () => {
+  it("uses the original job URL without adding approval-list context", () => {
+    expect(getApprovalNavigationPath(makeApproval())).toBe("/job-overview/job-1#diagnosticData");
+    expect(getApprovalNavigationPath(makeApproval({ jobStatus: "READY_FOR_DIAGNOSTIC" }))).toBe(
+      "/job-overview/job-1",
+    );
+    expect(getApprovalNavigationPath(makeApproval({ jobStatus: "DRAFT" }))).toBe(
+      "/edit-order/ord-1",
+    );
+  });
+});
 
 describe("getInitialFieldValues", () => {
   it("creates empty string entries for each field name", () => {

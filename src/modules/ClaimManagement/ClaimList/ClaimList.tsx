@@ -304,6 +304,7 @@ function ClaimList() {
         columns={CLAIM_COLUMNS}
         visibleColumns={visibleColumns}
         getRowKey={(row) => row.claimId}
+        getRowHref={(row) => getClaimNavigationPath(row.claimId)}
         onRowClick={handleRowClick}
         renderRowActions={(claim) => (
           <ClaimActionsFlyout

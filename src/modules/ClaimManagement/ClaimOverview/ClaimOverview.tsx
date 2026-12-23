@@ -22,6 +22,7 @@ import {
   useAnalytics,
   toClaimStatus,
   toFailureReason,
+  FailureReason,
   toJobType,
   NoteContext,
   AnalyticsEventName,
@@ -173,6 +174,26 @@ export default function ClaimOverview() {
         setInitialFormValues((prev) => ({ ...prev, ...summaryTypeValues }));
       }
 
+      if (hasRecalculationErrors(data)) {
+        const errorKeys = getRecalculationErrorKeys(data);
+        const errorText =
+          errorKeys.length > 0
+            ? `${t("priceNotAvailable")}: ${errorKeys.join(", ")}`
+            : t("orderSimulationFailed");
+        arePricesValidatedRef.current = false;
+        hasClaimChangesRef.current = true;
+        setArePricesValidated(false);
+        setMessages((prev) => [...prev, { text: errorText, type: "error", duration: 8000 }]);
+        scrollToTop();
+        analytics.trackActionFailed({
+          ...getClaimContext(),
+          failedAction: AnalyticsEventName.CLAIM_PRICES_UPDATED,
+          failureReason: FailureReason.SYSTEM_PROBLEM,
+        });
+        await queryClient.refetchQueries({ queryKey: ["claim", claimId] });
+        return;
+      }
+
       suppressDirtyRef.current = true;
       markAllValidated();
       arePricesValidatedRef.current = true;
@@ -201,6 +222,7 @@ export default function ClaimOverview() {
           duration: 8000,
         },
       ]);
+      arePricesValidatedRef.current = false;
       setArePricesValidated(false);
       scrollToTop();
       analytics.trackActionFailed({
@@ -1031,9 +1053,13 @@ export default function ClaimOverview() {
     return spCount < spPosition.maxCount;
   }, [allowedPositions, allFields]);
 
-  // Validate is enabled only when user has made changes since last validate
-  // Use ref so the callback always reads the latest value without needing deps
-  const enableValidate = useCallback(() => true, []);
+  // Validate is disabled while the request is in flight and after a successful validate until the
+  // next edit. The refs hold the latest values; isPending in the deps re-renders the buttons.
+  const isValidatingPrices = validateClaimPricesMutation.isPending;
+  const enableValidate = useCallback(
+    () => !isValidatingPrices && !(arePricesValidatedRef.current && !hasClaimChangesRef.current),
+    [isValidatingPrices],
+  );
 
   // arePricesValidated for requestApproval: validated AND no pending changes
   // Use refs so the callback reads the latest values even if state hasn't re-rendered yet
