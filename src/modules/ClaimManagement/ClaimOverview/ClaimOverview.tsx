@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef, useContext } from "react";
 import { useParams } from "react-router-dom";
-import { TabNavigation, Tab } from "@bosch/react-frok";
+import { Tab } from "@bosch/react-frok";
+import ScrollableTabNavigation from "components/ui/ScrollableTabNavigation/ScrollableTabNavigation";
 import "../../JobManagement/JobOverview/JobOverview.scss";
 import GenericSection from "components/generics/Section/GenericSection";
 import GenericAction from "components/generics/Action/GenericAction";
@@ -1552,7 +1553,7 @@ export default function ClaimOverview() {
         <DiagnosticsContext.Provider value={diagContextValue}>
           {/* ClaimContext: used by ClaimSparePartsRow / ClaimSummaryArea inside the claims tab */}
           <ClaimContext.Provider value={claimContextValue}>
-            <TabNavigation
+            <ScrollableTabNavigation
               className="sticky-tab-navigation"
               selectedValue={selectedTab || visibleTabs[0]?.name}
               onTabSelect={(_, data) => setSelectedTab(data.value as string)}
@@ -1567,7 +1568,7 @@ export default function ClaimOverview() {
                   {tab.label === "claimDetails" ? t("claims") : t(tab.label)}
                 </Tab>
               ))}
-            </TabNavigation>
+            </ScrollableTabNavigation>
 
             <Formik
               initialValues={initialFormValues}

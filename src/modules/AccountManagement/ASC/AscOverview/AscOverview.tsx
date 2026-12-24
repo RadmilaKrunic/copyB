@@ -16,7 +16,8 @@ import { formatDateToDisplay } from "utils/dateFormatter";
 import { useBreadcrumbs } from "hooks/useBreadcrumbs";
 import { HeaderUserData } from "api/services/header/action";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Tab, TabNavigation } from "@bosch/react-frok";
+import { Tab } from "@bosch/react-frok";
+import ScrollableTabNavigation from "components/ui/ScrollableTabNavigation/ScrollableTabNavigation";
 import { useFormInitialization } from "hooks/useFormInitialization";
 import { GenericFormContext } from "components/generics/Form/GenericForm.context";
 import { type GenericFormContextType } from "components/generics/Form/GenericForm.context";
@@ -848,7 +849,7 @@ function AscOverview() {
       />
       <AscIdProvider value={ascId}>
         <GenericFormContext.Provider value={genericFormContextValue}>
-          <TabNavigation
+          <ScrollableTabNavigation
             className="sticky-tab-navigation"
             selectedValue={selectedTab || tabs[0]?.name}
             onTabSelect={(_, data) => setSelectedTab(data.value as string)}
@@ -863,7 +864,7 @@ function AscOverview() {
                 {t(tab.label)}
               </Tab>
             ))}
-          </TabNavigation>
+          </ScrollableTabNavigation>
           <Formik
             innerRef={formikRef}
             initialValues={initialFormValues}

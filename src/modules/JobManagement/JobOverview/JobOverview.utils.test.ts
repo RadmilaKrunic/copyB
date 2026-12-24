@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import Field from "components/generics/Field/GenericField.types";
+import Section from "components/generics/Section/GenericSection.types";
 import { convertAPIDataToFormValues, mapFieldToFieldMapping } from "components/generics/utils";
 import { JobDiagnostic, JobOverviewItem } from "../JobList/JobList.types";
 import {
@@ -23,6 +24,7 @@ import {
   buildHeaderRecalculationChange,
   hasSavedMaterialRow,
   syncActionTypeChange,
+  withSectionSaveMandatoryFields,
 } from "./JobOverview.utils";
 
 vi.mock("../CreateJob/CreateJob.warranty.utils", () => ({
@@ -65,6 +67,42 @@ describe("JobOverview utils", () => {
     expect(asset).toBeDefined();
     expect(asset?.areas[0].fields[0].updated).toBe(true);
     expect(asset?.areas[1].fields[0].updated).toBe(true);
+  });
+});
+
+describe("withSectionSaveMandatoryFields", () => {
+  const section = (onAction: string, mandatoryFields: string[]): Section => ({
+    name: onAction,
+    label: onAction,
+    position: 1,
+    areas: [],
+    actions: [{ name: "save", onAction, mandatoryFields }],
+    isHidden: false,
+    dependFieldCondition: "",
+    isSubSection: false,
+    isAccordion: false,
+    isTab: true,
+  });
+  const form = {
+    name: "JobOverview",
+    formGroup: "job",
+    position: 1,
+    actions: null,
+    sections: [section("onSaveCustomer", ["streetName"]), section("onSaveAsset", ["brand"])],
+  };
+  const merged = { save: { fieldList: ["streetName", "brand"] } };
+
+  it("keys each section save with its own fields only", () => {
+    expect(withSectionSaveMandatoryFields(merged, form)).toEqual({
+      ...merged,
+      onSaveCustomer: { fieldList: ["streetName"] },
+      onSaveAsset: { fieldList: ["brand"] },
+    });
+  });
+
+  it("adds no keys without a form and returns null without a map", () => {
+    expect(withSectionSaveMandatoryFields(merged, null)).toEqual(merged);
+    expect(withSectionSaveMandatoryFields(null, form)).toBeNull();
   });
 });
 

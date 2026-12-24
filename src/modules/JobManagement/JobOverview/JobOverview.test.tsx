@@ -2575,6 +2575,7 @@ describe("JobOverview save customer / save asset", () => {
     ];
     expect(variables.orderId).toBe("O-1");
     expect(variables.payload.deliveryAddress).toBeNull();
+    expect(actionWithValidationMock.mock.calls.at(-1)?.[0]).toBe("onSaveCustomer");
 
     act(() => {
       options.onSuccess?.();

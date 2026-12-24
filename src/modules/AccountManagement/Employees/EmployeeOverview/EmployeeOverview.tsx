@@ -13,12 +13,16 @@ import {
   SaveType,
 } from "@/analytics";
 import OverviewHeader from "../../../../components/ui/OverviewHeader";
-import { Tab, TabNavigation } from "@bosch/react-frok";
+import { Tab } from "@bosch/react-frok";
+import ScrollableTabNavigation from "components/ui/ScrollableTabNavigation/ScrollableTabNavigation";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useFormInitialization } from "../../../../hooks/useFormInitialization";
 import GenericForm from "../../../../components/generics/Form/GenericForm.types";
 import { HeaderUserData } from "../../../../api/services/header/action";
-import { GenericFormContext } from "../../../../components/generics/Form/GenericForm.context";
+import {
+  GenericFormContext,
+  type ActionCallbackHelpers,
+} from "../../../../components/generics/Form/GenericForm.context";
 import Field from "../../../../components/generics/Field/GenericField.types";
 import { useFormValidation } from "../../../../components/generics/Form/useFormValidation";
 import { Form, Formik } from "formik";
@@ -138,27 +142,21 @@ function EmployeeOverview() {
   }, []);
 
   const onCancelSaveEmployee = useMemo(
-    () =>
-      (
-        formValues: Record<string, unknown>,
-        {
-          setErrors,
-          setTouched,
-          setFieldValue,
-        }: { setFieldValue: any; setErrors: any; setTouched: any },
-      ) => {
-        if (!employee) {
-          return;
-        }
-        if (employeeInfoSection) {
-          employeeInfoSection.isDisabled = true;
-          toggleFieldDisabledState();
-        }
-        const oldValues = mapValuesToFormFields(employee);
-        Object.entries(oldValues).forEach(([key, value]) => setFieldValue(key, value));
-        setErrors({});
-        setTouched({});
-      },
+    () => (_formValues?: Record<string, unknown>, helpers?: ActionCallbackHelpers) => {
+      if (!employee || !helpers) {
+        return;
+      }
+      if (employeeInfoSection) {
+        employeeInfoSection.isDisabled = true;
+        toggleFieldDisabledState();
+      }
+      const oldValues = mapValuesToFormFields(employee);
+      Object.entries(oldValues).forEach(([key, value]) => {
+        helpers.setFieldValue(key, value);
+      });
+      helpers.setErrors({});
+      void helpers.setTouched({});
+    },
     [employee, employeeInfoSection, mapValuesToFormFields, toggleFieldDisabledState],
   );
 
@@ -207,12 +205,16 @@ function EmployeeOverview() {
   });
 
   const onSaveEmployee = useMemo(
-    () =>
-      (
-        formValues: Record<string, unknown>,
-        { setErrors, setTouched }: { setFieldValue: any; setErrors: any; setTouched: any },
-      ) => {
-        void handleActionWithValidation("save", formValues, { setErrors, setTouched }, () => {
+    () => (formValues?: Record<string, unknown>, helpers?: ActionCallbackHelpers) => {
+      if (!formValues || !helpers) {
+        return;
+      }
+
+      void handleActionWithValidation(
+        "save",
+        formValues,
+        { setErrors: helpers.setErrors, setTouched: helpers.setTouched },
+        () => {
           mutation.mutate({
             ...formValues,
             type: "ASC",
@@ -222,8 +224,9 @@ function EmployeeOverview() {
             userId: employeeId,
             accountRoles: mapAccountRolesToAPIFormat(formValues.accountRoles as string[]),
           });
-        });
-      },
+        },
+      );
+    },
     [handleActionWithValidation, mutation, user, employeeId],
   );
 
@@ -317,7 +320,7 @@ function EmployeeOverview() {
         showStatus={true}
       />
       <GenericFormContext.Provider value={genericFormContextValue}>
-        <TabNavigation
+        <ScrollableTabNavigation
           className="sticky-tab-navigation"
           selectedValue={selectedTab || tabs[0]?.name}
           onTabSelect={(_, data) => setSelectedTab(data.value as string)}
@@ -332,7 +335,7 @@ function EmployeeOverview() {
               {t(tab.label)}
             </Tab>
           ))}
-        </TabNavigation>
+        </ScrollableTabNavigation>
         <Formik
           initialValues={initialFormValues}
           validate={validate}

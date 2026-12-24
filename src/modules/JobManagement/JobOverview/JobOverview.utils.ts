@@ -1,5 +1,6 @@
 import Section from "components/generics/Section/GenericSection.types";
 import Field, { WarrantyInfoPayload } from "components/generics/Field/GenericField.types";
+import GenericForm, { ActionMandatoryFields } from "components/generics/Form/GenericForm.types";
 import { WarrantyCheckRequest, WarrantyCheckResponse } from "api/services/orders/orders.types";
 import { type ValidateAndSaveResponse } from "api/services/jobs/action";
 import { JobDiagnostic, JobOverviewItem } from "../JobList/JobList.types";
@@ -22,6 +23,22 @@ export const buildJobOverviewWarrantyCheckPayload = (
     },
     countryCode,
   );
+};
+
+export const withSectionSaveMandatoryFields = (
+  mandatoryFields: Record<string, ActionMandatoryFields> | null,
+  form: GenericForm | null,
+): Record<string, ActionMandatoryFields> | null => {
+  if (!mandatoryFields) return null;
+  const result = { ...mandatoryFields };
+  form?.sections
+    .flatMap((section) => section.actions ?? [])
+    .forEach(({ onAction, mandatoryFields: fieldList = [] }) => {
+      if (onAction === "onSaveCustomer" || onAction === "onSaveAsset") {
+        result[onAction] = { fieldList };
+      }
+    });
+  return result;
 };
 
 export const updateJobOverviewWarrantyTabs = (

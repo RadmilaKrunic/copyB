@@ -1366,6 +1366,8 @@
     "toggleSpecialMaterialsTitle": "Allow Special materials",
     "toggleSpecialMaterialsDescription": "Applied only to this service center",
     "ascSaveMissingDataOnTab": "Changes were not saved. Please fill in the missing or invalid fields on the {{tab}} tab.",
-    "ascSaveMissingData": "Changes were not saved. Please fill in the missing or invalid fields."
+    "ascSaveMissingData": "Changes were not saved. Please fill in the missing or invalid fields.",
+    "additionalAddressDetails": "Additional address details",
+    "houseStreetNumber": "Street / House number"
   }
 }

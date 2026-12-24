@@ -21,7 +21,8 @@ import {
   type JobEventPayload,
 } from "@/analytics";
 import { trackDocumentDownload } from "utils/trackDocumentDownload";
-import { TabNavigation, Tab, Notification } from "@bosch/react-frok";
+import { Tab, Notification } from "@bosch/react-frok";
+import ScrollableTabNavigation from "components/ui/ScrollableTabNavigation/ScrollableTabNavigation";
 import "./JobOverview.scss";
 import GenericSection from "components/generics/Section/GenericSection";
 import GenericAction from "components/generics/Action/GenericAction";
@@ -66,6 +67,7 @@ import {
   buildHeaderRecalculationChange,
   syncActionTypeChange,
   hasSavedMaterialRow,
+  withSectionSaveMandatoryFields,
   type HeaderRecalculationField,
   getSummaryChangeServerValue,
   getValidatedTotalAmountMaterialIds,
@@ -1001,10 +1003,15 @@ export default function JobOverview() {
   const disabledFieldsRef = useRef<Record<string, boolean>>({});
   const fieldValueRangesRef = useRef<Record<string, FieldValueRange>>({});
 
+  const validationMandatoryFields = useMemo(
+    () => withSectionSaveMandatoryFields(mandatoryFields, jobOverviewForm),
+    [mandatoryFields, jobOverviewForm],
+  );
+
   const { validate, validateByAction, startValidation, stopValidation, setCurrentAction } =
     useFormValidation({
       allFields,
-      mandatoryFieldsMap: mandatoryFields,
+      mandatoryFieldsMap: validationMandatoryFields,
       autocompleteValidationRef,
       sparePartNotBelongsToToolRef,
       disabledFieldsRef,
@@ -2642,7 +2649,7 @@ export default function JobOverview() {
       <DiagnosticsContext.Provider value={diagnosticsContextValue}>
         <GenericFormContext.Provider value={genericFormContextValue}>
           <CreateJobContext.Provider value={createJobContextValue}>
-            <TabNavigation
+            <ScrollableTabNavigation
               className="sticky-tab-navigation"
               selectedValue={selectedTab || visibleTabs[0]?.name}
               onTabSelect={(_, data) => setSelectedTab(data.value as string)}
@@ -2657,7 +2664,7 @@ export default function JobOverview() {
                   {t(tab.label)}
                 </Tab>
               ))}
-            </TabNavigation>
+            </ScrollableTabNavigation>
             <Formik
               initialValues={initialFormValues}
               validate={validate}

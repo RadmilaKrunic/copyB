@@ -1,9 +1,10 @@
 import { ReactNode } from "react";
-import { Tab, TabNavigation } from "@bosch/react-frok";
+import { Tab } from "@bosch/react-frok";
 import { Form, Formik } from "formik";
 import GenericAction from "../../generics/Action/GenericAction";
 import GenericSection from "../../generics/Section/GenericSection";
 import GenericForm from "../../generics/Form/GenericForm.types";
+import ScrollableTabNavigation from "../ScrollableTabNavigation/ScrollableTabNavigation";
 
 interface OverviewContentProps {
   form: GenericForm | null;
@@ -35,7 +36,7 @@ function OverviewContent({
 }: Readonly<OverviewContentProps>) {
   return (
     <>
-      <TabNavigation
+      <ScrollableTabNavigation
         className="sticky-tab-navigation"
         selectedValue={selectedTab || tabs[0]?.name}
         onTabSelect={(_, data) => onTabSelect(data.value as string)}
@@ -45,7 +46,7 @@ function OverviewContent({
             {tab.label}
           </Tab>
         ))}
-      </TabNavigation>
+      </ScrollableTabNavigation>
       <Formik
         initialValues={initialFormValues}
         validate={validate}
