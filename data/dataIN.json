@@ -18764,26 +18764,66 @@
                   "position": 9,
                   "options": [
                     {
-                      "name": "region1",
-                      "value": "Region 1"
+                      "name": "southEast",
+                      "value": "South East"
                     },
                     {
-                      "name": "region2",
-                      "value": "Region 2"
+                      "name": "gujarat",
+                      "value": "Gujarat"
                     },
                     {
-                      "name": "region3",
-                      "value": "Region 3"
+                      "name": "east2",
+                      "value": "East 2"
                     },
                     {
-                      "name": "region4",
-                      "value": "Region 4"
+                      "name": "east1",
+                      "value": "East 1"
+                    },
+                    {
+                      "name": "west",
+                      "value": "West"
+                    },
+                    {
+                      "name": "south1",
+                      "value": "South 1"
+                    },
+                    {
+                      "name": "south2",
+                      "value": "South 2"
+                    },
+                    {
+                      "name": "easternFrontier",
+                      "value": "Eastern Frontier"
+                    },
+                    {
+                      "name": "northEast",
+                      "value": "North East"
+                    },
+                    {
+                      "name": "north",
+                      "value": "North"
+                    },
+                    {
+                      "name": "west1",
+                      "value": "West 1"
+                    },
+                    {
+                      "name": "east3",
+                      "value": "East 3"
+                    },
+                    {
+                      "name": "west2",
+                      "value": "West 2"
+                    },
+                    {
+                      "name": "southWest",
+                      "value": "South West"
                     }
                   ],
                   "patternText": "",
                   "autoFillFields": [],
                   "attributeMapping": "",
-                  "defaultValue": "region1",
+                  "defaultValue": "",
                   "allowedFormats": [],
                   "isMultiple": false,
                   "permissions": [],
@@ -23053,26 +23093,66 @@
                   "position": 9,
                   "options": [
                     {
-                      "name": "region1",
-                      "value": "Region 1"
+                      "name": "southEast",
+                      "value": "South East"
                     },
                     {
-                      "name": "region2",
-                      "value": "Region 2"
+                      "name": "gujarat",
+                      "value": "Gujarat"
                     },
                     {
-                      "name": "region3",
-                      "value": "Region 3"
+                      "name": "east2",
+                      "value": "East 2"
                     },
                     {
-                      "name": "region4",
-                      "value": "Region 4"
+                      "name": "east1",
+                      "value": "East 1"
+                    },
+                    {
+                      "name": "west",
+                      "value": "West"
+                    },
+                    {
+                      "name": "south1",
+                      "value": "South 1"
+                    },
+                    {
+                      "name": "south2",
+                      "value": "South 2"
+                    },
+                    {
+                      "name": "easternFrontier",
+                      "value": "Eastern Frontier"
+                    },
+                    {
+                      "name": "northEast",
+                      "value": "North East"
+                    },
+                    {
+                      "name": "north",
+                      "value": "North"
+                    },
+                    {
+                      "name": "west1",
+                      "value": "West 1"
+                    },
+                    {
+                      "name": "east3",
+                      "value": "East 3"
+                    },
+                    {
+                      "name": "west2",
+                      "value": "West 2"
+                    },
+                    {
+                      "name": "southWest",
+                      "value": "South West"
                     }
                   ],
                   "patternText": "",
                   "autoFillFields": [],
                   "attributeMapping": "",
-                  "defaultValue": "region1",
+                  "defaultValue": "",
                   "allowedFormats": [],
                   "isMultiple": false,
                   "permissions": [],
