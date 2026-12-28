@@ -1052,7 +1052,7 @@ describe("ClaimOverview onRecalculatePrices field action", () => {
     ],
   });
 
-  const setup = (sourceMaterial: Record<string, unknown> | undefined = { id: "SP_1_WARRANTY" }) => {
+  const setup = (sourceMaterial?: Record<string, unknown>) => {
     const area = rowArea();
     h.formInit.tabs = [
       makeTab("claims", { label: "claimDetails", areas: [area] }),
@@ -1060,7 +1060,9 @@ describe("ClaimOverview onRecalculatePrices field action", () => {
       makeTab("diagnosticData"),
     ];
     h.formInit.allFields = area.fields;
-    h.mgr = makeManager({ materials: [{ sourceMaterial }] });
+    h.mgr = makeManager({
+      materials: [{ sourceMaterial: sourceMaterial ?? { id: "SP_1_WARRANTY" } }],
+    });
     renderClaim();
   };
 
