@@ -41,6 +41,7 @@ function ClaimSparePartsRow({
     automaticRows,
     materials,
     isClaimPending,
+    isValidating,
   } = useClaimContext();
 
   const [isRowCollapsed, setIsRowCollapsed] = useState(arePricesValidated);
@@ -92,7 +93,7 @@ function ClaimSparePartsRow({
   };
 
   const applyFieldPermissions = (field: Field): Field => {
-    if (isDisabled || isClaimPending) return { ...field, isDisabled: true };
+    if (isDisabled || isClaimPending || isValidating) return { ...field, isDisabled: true };
 
     // The spare-part "type" dropdown stays editable for every row while the
     // claim is in edit mode, regardless of whether the row is newly added.

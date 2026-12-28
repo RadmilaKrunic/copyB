@@ -1315,6 +1315,7 @@ export default function ClaimOverview() {
       isArchivedExpanded,
       setIsArchivedExpanded,
       isClaimPending,
+      isValidating: isClaimPricingPending,
     }),
     [
       materials,
@@ -1344,6 +1345,7 @@ export default function ClaimOverview() {
       isArchivedExpanded,
       setIsArchivedExpanded,
       isClaimPending,
+      isClaimPricingPending,
     ],
   );
 

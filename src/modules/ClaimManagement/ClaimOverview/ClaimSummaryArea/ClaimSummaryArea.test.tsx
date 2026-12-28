@@ -11,6 +11,7 @@ const claimContextMock = {
   discountBase: "NET_PRICE" as const,
   materials: [{ partNumber: "P1" }],
   setMaterials: vi.fn(),
+  isValidating: false,
 };
 
 vi.mock("../ClaimContext", () => ({
@@ -25,6 +26,7 @@ vi.mock("modules/JobManagement/JobOverview/SparePartsArea/SummaryArea", () => ({
         <span>ctx-discount:{ctx.discountBase}</span>
         <span>ctx-materials:{ctx.materials.length}</span>
         <span>ctx-prices:{String(ctx.hasPricesPopulated)}</span>
+        <span>ctx-validating:{String(ctx.isValidating)}</span>
       </div>
     );
   },
@@ -48,5 +50,16 @@ describe("ClaimSummaryArea", () => {
     expect(screen.getByText("ctx-discount:NET_PRICE")).toBeInTheDocument();
     expect(screen.getByText("ctx-materials:1")).toBeInTheDocument();
     expect(screen.getByText("ctx-prices:true")).toBeInTheDocument();
+    expect(screen.getByText("ctx-validating:false")).toBeInTheDocument();
+  });
+
+  it("locks the summary while claim prices are being validated, like job diagnostics", () => {
+    claimContextMock.isValidating = true;
+    try {
+      render(<ClaimSummaryArea area={area} />);
+      expect(screen.getByText("ctx-validating:true")).toBeInTheDocument();
+    } finally {
+      claimContextMock.isValidating = false;
+    }
   });
 });
