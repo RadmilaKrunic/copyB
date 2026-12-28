@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "Permitir materiales especiales",
     "toggleSpecialMaterialsDescription": "Aplicado solo a este centro de servicio",
     "ascSaveMissingDataOnTab": "Los cambios no se guardaron. Por favor, complete los campos faltantes o inválidos en la pestaña {{tab}}.",
-    "ascSaveMissingData": "Los cambios no se guardaron. Por favor, complete los campos que faltan o son inválidos."
+    "ascSaveMissingData": "Los cambios no se guardaron. Por favor, complete los campos que faltan o son inválidos.",
+    "additionalAddressDetails": "Detalles adicionales de la dirección",
+    "houseStreetNumber": "Calle / Número de casa",
+    "southEast": "Sudeste",
+    "gujarat": "Gujarat",
+    "east1": "Este 1",
+    "east2": "Este 2",
+    "west": "Oeste",
+    "south1": "Sur 1",
+    "south2": "Sur 2",
+    "easternFrontier": "Friente Oriental",
+    "northEast": "Noreste",
+    "north": "Norte",
+    "west1": "Oeste 1",
+    "east3": "Este 3",
+    "west2": "Oeste 2",
+    "southWest": "Suroeste"
   }
 }

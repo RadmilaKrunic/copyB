@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "允许特殊材料",
     "toggleSpecialMaterialsDescription": "仅适用于此服务中心",
     "ascSaveMissingDataOnTab": "更改未保存。请填写{{tab}}选项卡上缺失或无效的字段。",
-    "ascSaveMissingData": "更改未保存。请填写缺失或无效的字段。"
+    "ascSaveMissingData": "更改未保存。请填写缺失或无效的字段。",
+    "additionalAddressDetails": "附加地址详情",
+    "houseStreetNumber": "街道 / 房屋号码",
+    "southEast": "东南部",
+    "gujarat": "古吉拉特",
+    "east1": "东 1",
+    "east2": "东 2",
+    "west": "西部",
+    "south1": "南 1",
+    "south2": "南 2",
+    "easternFrontier": "东部边疆",
+    "northEast": "东北",
+    "north": "北",
+    "west1": "西 1",
+    "east3": "东 3",
+    "west2": "西 2",
+    "southWest": "西南"
   }
 }

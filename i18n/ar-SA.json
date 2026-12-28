@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "السماح بالمواد الخاصة",
     "toggleSpecialMaterialsDescription": "ينطبق فقط على مركز الخدمة هذا",
     "ascSaveMissingDataOnTab": "لم يتم حفظ التغييرات. يرجى ملء الحقول المفقودة أو غير الصالحة في علامة <b>{{tab}}</b>.",
-    "ascSaveMissingData": "لم يتم حفظ التغييرات. يرجى ملء الحقول المفقودة أو غير الصالحة."
+    "ascSaveMissingData": "لم يتم حفظ التغييرات. يرجى ملء الحقول المفقودة أو غير الصالحة.",
+    "additionalAddressDetails": "تفاصيل العنوان الإضافية",
+    "houseStreetNumber": "رقم الشارع / المنزل",
+    "southEast": "جنوب شرق",
+    "gujarat": "غوجارات",
+    "east1": "شرق 1",
+    "east2": "شرق 2",
+    "west": "غرب",
+    "south1": "الجنوب 1",
+    "south2": "الجنوب 2",
+    "easternFrontier": "الحدود الشرقية",
+    "northEast": "شمال شرق",
+    "north": "شمال",
+    "west1": "الغرب 1",
+    "east3": "الشرق 3",
+    "west2": "الغرب 2",
+    "southWest": "جنوب غرب"
   }
 }

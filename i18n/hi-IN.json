@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "विशेष सामग्री की अनुमति दें",
     "toggleSpecialMaterialsDescription": "केवल इस सेवा केंद्र पर लागू",
     "ascSaveMissingDataOnTab": "परिवर्तन सहेजे नहीं गए। कृपया {{tab}} टैब पर गायब या अमान्य फ़ील्ड भरें।",
-    "ascSaveMissingData": "परिवर्तन सहेजे नहीं गए। कृपया गायब या अमान्य फ़ील्ड भरें।"
+    "ascSaveMissingData": "परिवर्तन सहेजे नहीं गए। कृपया गायब या अमान्य फ़ील्ड भरें।",
+    "additionalAddressDetails": "अतिरिक्त पता विवरण",
+    "houseStreetNumber": "सड़क / घर संख्या",
+    "southEast": "दक्षिण पूर्व",
+    "gujarat": "गुजरात",
+    "east1": "पूर्व 1",
+    "east2": "पूर्व 2",
+    "west": "पश्चिम",
+    "south1": "दक्षिण 1",
+    "south2": "दक्षिण 2",
+    "easternFrontier": "पूर्वी सीमा",
+    "northEast": "उत्तर पूर्व",
+    "north": "उत्तर",
+    "west1": "पश्चिम 1",
+    "east3": "पूर्व 3",
+    "west2": "पश्चिम 2",
+    "southWest": "दक्षिण पश्चिम"
   }
 }

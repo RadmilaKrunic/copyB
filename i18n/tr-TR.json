@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "Özel malzemelere izin ver",
     "toggleSpecialMaterialsDescription": "Sadece bu servis merkezine uygulanır",
     "ascSaveMissingDataOnTab": "Değişiklikler kaydedilmedi. Lütfen {{tab}} sekmesindeki eksik veya geçersiz alanları doldurun.",
-    "ascSaveMissingData": "Değişiklikler kaydedilmedi. Lütfen eksik veya geçersiz alanları doldurun."
+    "ascSaveMissingData": "Değişiklikler kaydedilmedi. Lütfen eksik veya geçersiz alanları doldurun.",
+    "additionalAddressDetails": "Ek adres detayları",
+    "houseStreetNumber": "Sokak / Bina numarası",
+    "southEast": "Güneydoğu",
+    "gujarat": "Gucarat",
+    "east1": "Doğu 1",
+    "east2": "Doğu 2",
+    "west": "Batı",
+    "south1": "Güney 1",
+    "south2": "Güney 2",
+    "easternFrontier": "Doğu Sınırı",
+    "northEast": "Kuzey Doğu",
+    "north": "Kuzey",
+    "west1": "Batı 1",
+    "east3": "Doğu 3",
+    "west2": "Batı 2",
+    "southWest": "Güney Batı"
   }
 }

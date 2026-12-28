@@ -18772,12 +18772,12 @@
                       "value": "Gujarat"
                     },
                     {
-                      "name": "east2",
-                      "value": "East 2"
-                    },
-                    {
                       "name": "east1",
                       "value": "East 1"
+                    },
+                    {
+                      "name": "east2",
+                      "value": "East 2"
                     },
                     {
                       "name": "west",
@@ -23101,12 +23101,12 @@
                       "value": "Gujarat"
                     },
                     {
-                      "name": "east2",
-                      "value": "East 2"
-                    },
-                    {
                       "name": "east1",
                       "value": "East 1"
+                    },
+                    {
+                      "name": "east2",
+                      "value": "East 2"
                     },
                     {
                       "name": "west",

@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "Spezialmaterialien erlauben",
     "toggleSpecialMaterialsDescription": "Nur auf dieses Service-Center angewendet",
     "ascSaveMissingDataOnTab": "Änderungen wurden nicht gespeichert. Bitte füllen Sie die fehlenden oder ungültigen Felder im {{tab}}-Tab aus.",
-    "ascSaveMissingData": "Änderungen wurden nicht gespeichert. Bitte füllen Sie die fehlenden oder ungültigen Felder aus."
+    "ascSaveMissingData": "Änderungen wurden nicht gespeichert. Bitte füllen Sie die fehlenden oder ungültigen Felder aus.",
+    "additionalAddressDetails": "Zusätzliche Adressdetails",
+    "houseStreetNumber": "Straße / Hausnummer",
+    "southEast": "Südosten",
+    "gujarat": "Gujarat",
+    "east1": "Osten 1",
+    "east2": "Osten 2",
+    "west": "Westen",
+    "south1": "Süden 1",
+    "south2": "Süden 2",
+    "easternFrontier": "Östliche Grenze",
+    "northEast": "Nordosten",
+    "north": "Nord",
+    "west1": "Westen 1",
+    "east3": "Osten 3",
+    "west2": "Westen 2",
+    "southWest": "Südwesten"
   }
 }

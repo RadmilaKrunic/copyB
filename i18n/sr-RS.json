@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "Dozvoli specijalne materijale",
     "toggleSpecialMaterialsDescription": "Primena samo na ovaj servisni centar",
     "ascSaveMissingDataOnTab": "Promene nisu sačuvane. Molimo popunite nedostajuća ili neispravna polja na {{tab}} kartici.",
-    "ascSaveMissingData": "Promene nisu sačuvane. Molimo popunite nedostajuća ili neispravna polja."
+    "ascSaveMissingData": "Promene nisu sačuvane. Molimo popunite nedostajuća ili neispravna polja.",
+    "additionalAddressDetails": "Dodatni detalji o adresi",
+    "houseStreetNumber": "Ulica / Broj kuće",
+    "southEast": "Jugoistočno",
+    "gujarat": "Gujarat",
+    "east1": "Istok 1",
+    "east2": "Istok 2",
+    "west": "Zapad",
+    "south1": "Jug 1",
+    "south2": "Jug 2",
+    "easternFrontier": "Istočna granica",
+    "northEast": "Severoistok",
+    "north": "Sever",
+    "west1": "Zapad 1",
+    "east3": "Istok 3",
+    "west2": "Zapad 2",
+    "southWest": "Jugozapad"
   }
 }

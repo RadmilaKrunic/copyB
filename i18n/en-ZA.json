@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "Allow Special Materials",
     "toggleSpecialMaterialsDescription": "Applied only to this service centre",
     "ascSaveMissingDataOnTab": "Changes were not saved. Please fill in the missing or invalid fields on the {{tab}} tab.",
-    "ascSaveMissingData": "Changes were not saved. Please fill in the missing or invalid fields."
+    "ascSaveMissingData": "Changes were not saved. Please fill in the missing or invalid fields.",
+    "additionalAddressDetails": "Additional address details",
+    "houseStreetNumber": "Street / House number",
+    "southEast": "South East",
+    "gujarat": "Gujarat",
+    "east1": "East 1",
+    "east2": "East 2",
+    "west": "West",
+    "south1": "South 1",
+    "south2": "South 2",
+    "easternFrontier": "Eastern Frontier",
+    "northEast": "North East",
+    "north": "North",
+    "west1": "West 1",
+    "east3": "East 3",
+    "west2": "West 2",
+    "southWest": "South West"
   }
 }

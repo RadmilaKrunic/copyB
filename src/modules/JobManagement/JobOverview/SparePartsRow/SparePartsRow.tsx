@@ -122,6 +122,10 @@ function SparePartsRow({
     () => queryClient.getQueryData<User>(["user"])?.permissions ?? [],
     [queryClient],
   );
+  const isAscTechnician = useMemo(
+    () => queryClient.getQueryData<User>(["user"])?.roles?.includes("ASC_TECHNICIAN") ?? false,
+    [queryClient],
+  );
   const hasPermission = (permission: string): boolean => userPermissions.includes(permission);
   const [isCustomerMessageModalOpen, setIsCustomerMessageModalOpen] = useState(false);
   const { jobId } = useParams<{ jobId: string }>();
@@ -385,7 +389,8 @@ function SparePartsRow({
       canDeleteRow &&
       (!isDisabled || canArchiveOnDelete) &&
       !isDeletionBlocked &&
-      positionValue !== "LA"
+      positionValue !== "LA" &&
+      !(isAscTechnician && jobStatus === "WAITING_FOR_APPROVAL")
     );
   };
 

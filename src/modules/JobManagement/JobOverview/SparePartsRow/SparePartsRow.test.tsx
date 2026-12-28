@@ -350,6 +350,7 @@ type RowProps = {
   onDeleteRow?: () => void;
   isDisabled?: boolean;
   userPermissions?: string[];
+  userRoles?: string[];
   fields?: Field[];
   formContextOverrides?: Partial<GenericFormContextType>;
   countryCode?: string;
@@ -368,6 +369,7 @@ const renderRow = (
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["user"], {
     permissions: rowProps.userPermissions ?? ["ALL"],
+    roles: rowProps.userRoles ?? [],
     countryCode: rowProps.countryCode,
   });
   if (rowProps.specialMaterials) {
@@ -1130,6 +1132,84 @@ describe("SparePartsRow delete icon visibility", () => {
     );
 
     expect(screen.getByTestId("icon-delete")).toBeInTheDocument();
+  });
+
+  it.each<{ label: string; userRoles: string[]; jobStatus: string; visible: boolean }>([
+    {
+      label: "hides the delete icon for an ASC_TECHNICIAN when the job is WAITING_FOR_APPROVAL",
+      userRoles: ["ASC_TECHNICIAN"],
+      jobStatus: "WAITING_FOR_APPROVAL",
+      visible: false,
+    },
+    {
+      label: "shows the delete icon for an ASC_TECHNICIAN in another job status",
+      userRoles: ["ASC_TECHNICIAN"],
+      jobStatus: "IN_DIAGNOSTICS",
+      visible: true,
+    },
+    {
+      label: "shows the delete icon for another role when the job is WAITING_FOR_APPROVAL",
+      userRoles: ["ASC_MANAGER"],
+      jobStatus: "WAITING_FOR_APPROVAL",
+      visible: true,
+    },
+    {
+      label: "hides the delete icon when the user has both ASC_TECHNICIAN and another role",
+      userRoles: ["ASC_MANAGER", "ASC_TECHNICIAN"],
+      jobStatus: "WAITING_FOR_APPROVAL",
+      visible: false,
+    },
+  ])("$label", ({ userRoles, jobStatus, visible }) => {
+    denyApproveCommercialGoodwill();
+    renderRow(
+      { row0_position: "SP", row0_type: "WARRANTY" },
+      [],
+      "GROSS_PRICE",
+      {},
+      ELIGIBLE_WARRANTY_PANEL_INFO,
+      {
+        userRoles,
+        userPermissions: [PERMISSIONS.DIAGNOSTICS.CAN_INSERT_AND_DELETE_SPARE_PARTS_ITEMS],
+      },
+      { jobStatus },
+    );
+
+    if (visible) {
+      expect(screen.getByTestId("icon-delete")).toBeInTheDocument();
+    } else {
+      expect(screen.queryByTestId("icon-delete")).not.toBeInTheDocument();
+    }
+  });
+
+  it("hides the delete icon when the row is already APPROVED", () => {
+    denyApproveCommercialGoodwill();
+    renderRow(
+      { row0_position: "SP", row0_type: "WARRANTY", row0_status: "APPROVED" },
+      [],
+      "GROSS_PRICE",
+      {},
+      ELIGIBLE_WARRANTY_PANEL_INFO,
+      {
+        fields: [...rowFields, statusField],
+        userPermissions: [PERMISSIONS.DIAGNOSTICS.CAN_INSERT_AND_DELETE_SPARE_PARTS_ITEMS],
+      },
+    );
+
+    expect(screen.queryByTestId("icon-delete")).not.toBeInTheDocument();
+  });
+
+  it("hides the delete icon when the user lacks the delete permission for the position", () => {
+    denyApproveCommercialGoodwill();
+    renderRow(
+      { row0_position: "SP", row0_type: "WARRANTY" },
+      [],
+      "GROSS_PRICE",
+      {},
+      ELIGIBLE_WARRANTY_PANEL_INFO,
+      { userPermissions: [] },
+    );
+
+    expect(screen.queryByTestId("icon-delete")).not.toBeInTheDocument();
   });
 
   it("hides row actions entirely for an automatic exchange row", () => {

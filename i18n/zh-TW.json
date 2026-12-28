@@ -1366,6 +1366,22 @@
     "toggleSpecialMaterialsTitle": "允許特殊材料",
     "toggleSpecialMaterialsDescription": "僅適用於此服務中心",
     "ascSaveMissingDataOnTab": "變更未被儲存。請填寫 {{tab}} 標籤上的缺失或無效欄位。",
-    "ascSaveMissingData": "變更未被儲存。請填寫缺失或無效的欄位。"
+    "ascSaveMissingData": "變更未被儲存。請填寫缺失或無效的欄位。",
+    "additionalAddressDetails": "附加地址詳情",
+    "houseStreetNumber": "街道/門牌號碼",
+    "southEast": "東南部",
+    "gujarat": "古吉拉特邦",
+    "east1": "東 1",
+    "east2": "東 2",
+    "west": "西部",
+    "south1": "南區 1",
+    "south2": "南區 2",
+    "easternFrontier": "東方邊境",
+    "northEast": "東北",
+    "north": "北部",
+    "west1": "西區 1",
+    "east3": "東區 3",
+    "west2": "西區 2",
+    "southWest": "西南"
   }
 }
