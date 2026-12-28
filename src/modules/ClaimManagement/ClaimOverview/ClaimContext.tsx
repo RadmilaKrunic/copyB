@@ -63,6 +63,8 @@ export interface ClaimContextValue {
   setIsArchivedExpanded: Dispatch<SetStateAction<boolean>>;
   /** True when claim status is PENDING and material-level inputs must stay locked */
   isClaimPending: boolean;
+  /** True while claim prices are validated or recalculated: rows & summary stay locked, like job diagnostics */
+  isValidating: boolean;
 }
 
 const DEFAULT_SUMMARY_TYPE_OPTIONS = [{ value: "totalSummary", label: "totalSummary" }];
@@ -97,6 +99,7 @@ const defaultClaimContextValue: ClaimContextValue = {
   isArchivedExpanded: false,
   setIsArchivedExpanded: () => {},
   isClaimPending: false,
+  isValidating: false,
 };
 
 export const ClaimContext = createContext<ClaimContextValue>(defaultClaimContextValue);

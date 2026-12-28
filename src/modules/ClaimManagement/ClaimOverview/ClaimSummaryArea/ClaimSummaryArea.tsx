@@ -15,6 +15,7 @@ function ClaimSummaryArea({ area }: Readonly<{ area: Area }>) {
     materials,
     setMaterials,
     priceSummaryDetailedByJobType,
+    isValidating,
   } = useClaimContext();
 
   const bridgedContextValue = useMemo<DiagnosticsContextValue>(
@@ -47,7 +48,7 @@ function ClaimSummaryArea({ area }: Readonly<{ area: Area }>) {
       apiMaterialsLoaded: false,
       apiMaterialsEmpty: true,
       hasExistingDiagnostic: false,
-      isValidating: false,
+      isValidating,
     }),
     [
       materials,
@@ -56,6 +57,7 @@ function ClaimSummaryArea({ area }: Readonly<{ area: Area }>) {
       setSummaryTypeOptions,
       discountBase,
       priceSummaryDetailedByJobType,
+      isValidating,
     ],
   );
 

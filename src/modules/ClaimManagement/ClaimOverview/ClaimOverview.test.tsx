@@ -40,6 +40,7 @@ const h = vi.hoisted(() => {
     updatePricesPending: false,
     recalculatePrices: vi.fn(),
     recalculatePricesOptions: undefined as any,
+    recalculatePricesPending: false,
     setQueryData: vi.fn(),
     scrollToFirstError: vi.fn(),
     refetchQueries: vi.fn(),
@@ -426,7 +427,11 @@ vi.mock("api/services/claims/hooks", () => ({
   },
   useRecalculateClaimPrices: (options?: unknown) => {
     h.recalculatePricesOptions = options;
-    return { mutate: h.recalculatePrices, mutateAsync: h.recalculatePrices, isPending: false };
+    return {
+      mutate: h.recalculatePrices,
+      mutateAsync: h.recalculatePrices,
+      isPending: h.recalculatePricesPending,
+    };
   },
   useClaimRequestApproval: () => ({
     mutate: h.requestApproval,
@@ -621,6 +626,7 @@ beforeEach(() => {
   h.validateByAction.mockReturnValue({});
   h.updatePricesOptions = undefined;
   h.updatePricesPending = false;
+  h.recalculatePricesPending = false;
   h.refetchQueries.mockResolvedValue(undefined);
   h.uiConfig = { isLoading: false, isError: false };
   h.uiConfigCountry = undefined;
@@ -1582,6 +1588,27 @@ describe("ClaimOverview validate action", () => {
       expect.anything(),
     );
   });
+
+  interface PricingLockCase {
+    pending: string;
+    validatePending: boolean;
+    recalculatePending: boolean;
+    locked: boolean;
+  }
+  it.each<PricingLockCase>([
+    { pending: "nothing", validatePending: false, recalculatePending: false, locked: false },
+    { pending: "validate", validatePending: true, recalculatePending: false, locked: true },
+    { pending: "recalculate", validatePending: false, recalculatePending: true, locked: true },
+  ])(
+    "locks claim rows while $pending is pending: $locked",
+    ({ validatePending, recalculatePending, locked }) => {
+      h.updatePricesPending = validatePending;
+      h.recalculatePricesPending = recalculatePending;
+      renderClaim();
+
+      expect(h.captured.claim.isValidating).toBe(locked);
+    },
+  );
 
   it("enableValidate is false while price validation is pending", () => {
     h.updatePricesPending = true;

@@ -98,6 +98,7 @@ const baseClaimContext = {
   automaticRows: [] as string[],
   materials: [{ isNew: true }],
   isClaimPending: false,
+  isValidating: false,
 };
 
 // Using the same "#0_" prefix for both the field name and the Formik value
@@ -289,11 +290,18 @@ describe("ClaimSparePartsRow", () => {
       expect(capturedApplyFieldPermissions!(partNumberField).isDisabled).toBe(true);
     });
 
-    it("disables every field when claim status is pending", () => {
-      mockUseClaimContext.mockReturnValue({
-        ...baseClaimContext,
-        isClaimPending: true,
-      } as never);
+    interface LockCase {
+      reason: string;
+      lock: { isClaimPending: boolean; isValidating: boolean };
+    }
+    it.each<LockCase>([
+      { reason: "claim status is pending", lock: { isClaimPending: true, isValidating: false } },
+      {
+        reason: "claim prices are being validated",
+        lock: { isClaimPending: false, isValidating: true },
+      },
+    ])("disables every field when $reason", ({ lock }) => {
+      mockUseClaimContext.mockReturnValue({ ...baseClaimContext, ...lock } as never);
       renderRow();
 
       expect(capturedApplyFieldPermissions!(typeField).isDisabled).toBe(true);
