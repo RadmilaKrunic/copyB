@@ -795,7 +795,7 @@ describe("ClaimSparePartsRow", () => {
     const autofillFields = [positionField, partNumberField, descriptionField];
 
     function ValuesProbe() {
-      const { values } = useFormikContext<Record<string, unknown>>();
+      const { values } = useFormikContext<Record<string, string | undefined>>();
       return React.createElement(
         "div",
         { "data-testid": "values-probe" },
